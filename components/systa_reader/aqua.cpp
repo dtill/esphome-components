@@ -40,14 +40,22 @@ void AquaDecoder::on_fc_frame(const std::vector<uint8_t>& frame,
   // Nur AQUA Frames: FC .. 0B 01 ..
   if (frame.size()<6 || frame[0]!=0xFC || frame[2]!=0x0B || frame[3]!=0x01) return;
 
-  // Letztes gelesenes Byte ist frame[31] (gesamt). Das letzte Datenbyte liegt
-  // bei frame.size() - 2, danach folgt die Checksumme. Ohne diesen Guard liest
-  // ein kurzer Frame über das Ende hinaus und liefert unsinnige Werte.
+  // Aqua sendet je nach Firmware FC 16 (25 Byte), FC 1F (34), FC 23 (38) oder
+  // FC 24 (39) mit gleichem Aufbau; kurze Frames enthalten nur die vorderen
+  // Register. Das letzte Datenbyte liegt bei frame.size() - 2, danach folgt die
+  // Checksumme. Veröffentlicht wird nur, was der Frame enthält:
+  //   [4..15]  Temperaturen, Pumpe, Status Solar (VAR1), Störcode   (Pflicht)
+  //   [16]     STAT
+  //   [18..21] Zeitstempel
+  //   [24..31] Erträge (SOL, TAG, GES)
   const int last_data = (int) frame.size() - 2;
-  if (last_data < 31) {
-    ESP_LOGW(TAG_AQUA, "Frame too short: len=%u, need at least 30", frame[1]);
+  if (last_data < 15) {
+    ESP_LOGW(TAG_AQUA, "Frame too short: len=%u, need at least 14", frame[1]);
     return;
   }
+  const bool has_stat = last_data >= 16;
+  const bool has_time = last_data >= 21;
+  const bool has_yield = last_data >= 31;
 
   // HEX auch in AQUA-only sink
   r_.publish_hex_aqua(hex);
@@ -65,10 +73,10 @@ void AquaDecoder::on_fc_frame(const std::vector<uint8_t>& frame,
   float tw2    = r_.temp_u16(TAG_AQUA, "AQUA TW2 (oben)", u16(10));
   int   pwm    = u8(12);
   int   var1   = u8(14);
-  int   stat   = u8(16);
-  float sol    = u16(24);
-  float tag    = u16(26);
-  float gesamt = u32(28);
+  int   stat   = has_stat ? u8(16) : 0;
+  float sol    = has_yield ? u16(24) : 0.0f;
+  float tag    = has_yield ? u16(26) : 0.0f;
+  float gesamt = has_yield ? u32(28) : 0.0f;
 
   uint8_t status_raw  = payload[11];
   uint8_t status_code = status_raw;  // Störcode wie im Handbuch (dezimal)
@@ -80,10 +88,13 @@ void AquaDecoder::on_fc_frame(const std::vector<uint8_t>& frame,
   r_.pub_aqua_tw2(tw2);
   r_.pub_aqua_pwm(pwm);
   r_.pub_aqua_var1(var1);
-  r_.pub_aqua_stat(stat);
-  r_.pub_aqua_sol(sol);
-  r_.pub_aqua_tag(tag);
-  r_.pub_aqua_ges(gesamt);
+  if (has_stat)
+    r_.pub_aqua_stat(stat);
+  if (has_yield) {
+    r_.pub_aqua_sol(sol);
+    r_.pub_aqua_tag(tag);
+    r_.pub_aqua_ges(gesamt);
+  }
   r_.pub_aqua_status_code(status_code);
 
   if (const char* t = status_text(status_raw)) {
@@ -94,16 +105,24 @@ void AquaDecoder::on_fc_frame(const std::vector<uint8_t>& frame,
     r_.pub_aqua_status_text(buf);
   }
 
-  uint8_t hour   = bcd2dec(payload[14]);
-  uint8_t minute = bcd2dec(payload[15]);
-  uint8_t day    = bcd2dec(payload[16]);
-  uint8_t month  = bcd2dec(payload[17]);
-  char ts[16];
-  snprintf(ts, sizeof(ts), "%02d.%02d %02d:%02d", day, month, hour, minute);
-  r_.pub_aqua_timestamp(ts);
+  if (has_time) {
+    uint8_t hour   = bcd2dec(payload[14]);
+    uint8_t minute = bcd2dec(payload[15]);
+    uint8_t day    = bcd2dec(payload[16]);
+    uint8_t month  = bcd2dec(payload[17]);
+    char ts[16];
+    snprintf(ts, sizeof(ts), "%02d.%02d %02d:%02d", day, month, hour, minute);
+    r_.pub_aqua_timestamp(ts);
+  }
 
-  ESP_LOGI(TAG_AQUA, "AQUA: TSA=%.1f TSE=%.1f TWU=%.1f TW2=%.1f PWM=%u SOL=%.0f TAG=%.0f GES=%.0f code=%02u VAR1=%u STAT=%u",
-           tsa, tse, twu, tw2, pwm, sol, tag, gesamt, status_code, var1, stat);
+  if (has_yield) {
+    ESP_LOGI(TAG_AQUA, "AQUA: TSA=%.1f TSE=%.1f TWU=%.1f TW2=%.1f PWM=%u SOL=%.0f TAG=%.0f GES=%.0f code=%02u VAR1=%u STAT=%u",
+             tsa, tse, twu, tw2, pwm, sol, tag, gesamt, status_code, var1, stat);
+  } else {
+    // kurze Variante (z. B. FC 16): keine Erträge im Frame
+    ESP_LOGI(TAG_AQUA, "AQUA: TSA=%.1f TSE=%.1f TWU=%.1f TW2=%.1f PWM=%u code=%02u VAR1=%u STAT=%u (len=%u, ohne Ertraege)",
+             tsa, tse, twu, tw2, pwm, status_code, var1, stat, frame[1]);
+  }
 }
 void AquaDecoder::on_display_frame(const std::vector<uint8_t>& /*frame*/,
                                    const std::vector<uint8_t>& payload,
