@@ -71,8 +71,8 @@ def _validate_test_data(value: str) -> str:
                 f"test_data (FC): checksum mismatch, provided {got:02X}, expected {exp:02X}."
             )
         return value.upper()
-    # Display frame 0F 22 04 00 (fixed 37 bytes)
-    if len(raw) >= 4 and raw[0] == 0x0F and raw[1] == 0x22 and raw[2] == 0x04 and raw[3] == 0x00:
+    # Display frame 0F 22 04 00 (solar) or 11 22 04 00 (SystaComfort), fixed 37 bytes
+    if len(raw) >= 4 and raw[0] in (0x0F, 0x11) and raw[1] == 0x22 and raw[2] == 0x04 and raw[3] == 0x00:
         if len(raw) != 37:
             raise cv.Invalid(f"test_data (Display): expected 37 bytes, got {len(raw)}.")
         exp = _twos_complement_checksum(raw)
@@ -83,7 +83,7 @@ def _validate_test_data(value: str) -> str:
             )
         return value.upper()
 
-    raise cv.Invalid("test_data: unsupported frame header (expected FC... or 0F220400...).")
+    raise cv.Invalid("test_data: unsupported frame header (expected FC..., 0F220400... or 11220400...).")
 
 
 CONFIG_SCHEMA = cv.Schema({

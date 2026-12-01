@@ -465,6 +465,8 @@ public:
   void set_comfort_pkes_sensor(sensor::Sensor *s) { comfort_pkes_ = s; }
   void set_comfort_boiler_err_text_sensor(text_sensor::TextSensor *t) { comfort_boiler_err_text_sensor_ = t;}
   void set_comfort_fw_version_text_sensor(text_sensor::TextSensor *t) { comfort_fw_version_ = t; }
+  void set_comfort_display_text_sensor(text_sensor::TextSensor *t) { comfort_display_text_ = t; }
+  inline void pub_comfort_display_text(const std::string &s) { if (comfort_display_text_) comfort_display_text_->publish_state(s); }
   inline void pub_comfort_fw_version(const std::string &s) { if (comfort_fw_version_) comfort_fw_version_->publish_state(s); }
 
   // COMFORT Status Bits
@@ -764,6 +766,7 @@ private:
   sensor::Sensor *comfort_pkes_{nullptr};
   text_sensor::TextSensor *comfort_boiler_err_text_sensor_{nullptr};
   text_sensor::TextSensor *comfort_fw_version_{nullptr};
+  text_sensor::TextSensor *comfort_display_text_{nullptr};
 
   // COMFORT status bit sensors
   binary_sensor::BinarySensor *comfort_stat_phk_{nullptr};

@@ -208,6 +208,11 @@ text_sensor:
   - platform: systa_reader
     systa_reader_id: systa_bus_01
     mode: field
+    kind: comfort_display_text
+    name: "Comfort Displaytext"
+  - platform: systa_reader
+    systa_reader_id: systa_bus_01
+    mode: field
     kind: comfort_boiler_err
     name: "Comfort Boiler ERR"
     icon: "mdi:alert-circle-outline"

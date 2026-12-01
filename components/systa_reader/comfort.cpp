@@ -1,5 +1,6 @@
 #include "comfort.h"
 #include "esphome/core/log.h"
+#include <cctype>
 
 namespace esphome {
 namespace systa_reader {
@@ -134,6 +135,53 @@ ESP_LOGI(TAG_COMFORT, "COMFORT: TI_S=%.1f  TI2_S=%.1f TV_S=%.1f  TV2_S=%.1f TW_S
   (bool)(stat & 4096)  // OT
 );
 
+}
+
+void ComfortDecoder::on_display_frame(const std::vector<uint8_t>& /*frame*/,
+                                      const std::vector<uint8_t>& payload,
+                                      const std::string &/*hex*/) {
+  // 32 Zeichen (2 Zeilen à 16), Latin-1: Umlaute und ° nach UTF-8,
+  // Steuerzeichen als '.'
+  std::string text;
+  text.reserve(payload.size() + 8);
+  for (auto b : payload) {
+    if (b >= 32 && b <= 126) {
+      text += char(b);
+    } else if (b >= 0xA0) {
+      text += char(0xC0 | (b >> 6));
+      text += char(0x80 | (b & 0x3F));
+    } else {
+      text += '.';
+    }
+  }
+  // Der Doppelpunkt der Uhrzeit blinkt ("23:05" / "23 05"); vereinheitlichen,
+  // damit nicht jeder Frame als Änderung zählt
+  for (size_t i = 2; i + 2 < text.size() && i < 16; i++) {
+    if (text[i] == ' ' && isdigit((unsigned char) text[i - 2]) &&
+        isdigit((unsigned char) text[i - 1]) && isdigit((unsigned char) text[i + 1]) &&
+        isdigit((unsigned char) text[i + 2])) {
+      text[i] = ':';
+      break;
+    }
+  }
+
+  if (text == last_display_) return;  // unverändert
+
+  const uint32_t now = millis();
+  if (last_display_ms_ != 0 && (uint32_t)(now - last_display_ms_) < DISPLAY_MIN_INTERVAL_MS) {
+    // zurückhalten; nur einmal pro neuem Text loggen
+    if (text != pending_display_) {
+      ESP_LOGV(TAG_COMFORT, "Display change suppressed (interval): \"%s\"", text.c_str());
+      pending_display_ = text;
+    }
+    return;
+  }
+
+  ESP_LOGD(TAG_COMFORT, "Display-Text geändert: \"%s\"", text.c_str());
+  r_.pub_comfort_display_text(text);
+  last_display_    = text;
+  pending_display_ = text;
+  last_display_ms_ = now;
 }
 
 void ComfortDecoder::on_fd_version_frame(uint8_t major, uint8_t minor,

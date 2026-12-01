@@ -59,7 +59,7 @@ void SystaReader::loop() {
         if (!this->read_byte(&b))
           break;
         if (b == 0xFC || b == 0x0F || b == 0xFD || b == 0x0A || b == 0x0B ||
-            b == 0x0C) {
+            b == 0x0C || b == 0x11) {
           flush_skipped_("pre-sync");
           cur_.clear();
           cur_.push_back(b);
@@ -214,6 +214,13 @@ void SystaReader::loop() {
         // cur_.size() == 4 (0F 01 xx chk): payload range would be negative
         std::vector<uint8_t> payload(cur_.begin() + 4, cur_.end() - 1);
         route_display_frame_to_device_(cur_, payload, hex);
+      } else if (cur_[0] == 0x11 && cur_.size() == 37 && cur_[1] == 0x22 &&
+                 cur_[2] == 0x04 && cur_[3] == 0x00) {
+        // SystaComfort display: 11 22 04 00 <32 ASCII> <chk>
+        if ((enabled_mask_ & DEV_COMFORT) && comfort_) {
+          std::vector<uint8_t> payload(cur_.begin() + 4, cur_.end() - 1);
+          comfort_->on_display_frame(cur_, payload, hex);
+        }
       } else if (cur_[0] == 0xFD && cur_.size() == 8 && cur_[1] == 0x05 &&
                  cur_[2] == 0xAA) {
         // Firmware-version announce: FD 05 AA <addr> <major> <minor> <patch> <chk>
@@ -317,6 +324,9 @@ void SystaReader::log_frame_hex_(const std::vector<uint8_t> &frame,
                                frame[3] == 0x00);
   const bool is_short_display =
       (frame[0] == 0x0F && !is_std_display && frame.size() < 8);
+  const bool is_comfort_display = (frame[0] == 0x11 && frame.size() == 37 &&
+                                   frame[1] == 0x22 && frame[2] == 0x04 &&
+                                   frame[3] == 0x00);
   const char *label = "?";
   switch (frame[0]) {
     case 0xFC: label = "FC"; break;
@@ -329,6 +339,9 @@ void SystaReader::log_frame_hex_(const std::vector<uint8_t> &frame,
     case 0x0A: label = "Cmd"; break;
     case 0x0B: label = "Cmd"; break;
     case 0x0C: label = "Cmd"; break;
+    case 0x11:
+      label = is_comfort_display ? "Comfort Display" : "Comfort Extra";
+      break;
   }
   ESP_LOGV(TAG, "%s HEX: %s", label, hex.c_str());
 }
@@ -451,6 +464,12 @@ void SystaReader::inject_test_frames_() {
                frame[2] == 0x04 && frame[3] == 0x00) {
       payload.assign(frame.begin() + 4, frame.end() - 1);
       route_display_frame_to_device_(frame, payload, hex);
+    } else if (frame.size() == 37 && frame[0] == 0x11 && frame[1] == 0x22 &&
+               frame[2] == 0x04 && frame[3] == 0x00) {
+      if ((enabled_mask_ & DEV_COMFORT) && comfort_) {
+        payload.assign(frame.begin() + 4, frame.end() - 1);
+        comfort_->on_display_frame(frame, payload, hex);
+      }
     }
   }
 }
@@ -507,7 +526,9 @@ SystaReader::expect_total_if_known_(const std::vector<uint8_t> &v) const {
     return size_t(2) + len + 1;
   }
 
-  if (v[0] == 0x0F) {
+  if (v[0] == 0x0F || v[0] == 0x11) {
+    // 0x11 is the SystaComfort display (11 22 04 00 <32 ASCII> <chk>) plus
+    // short 0x11 frames (e.g. 11 04 01 00 ..); same generic shape as 0x0F.
     // Two flavours share the 0x0F sync:
     //   * Standard 32-char display: 0F 22 04 00 <32 ASCII> <chk>  (37 bytes)
     //   * Legacy variants (e.g. 0F 1A 81 28 …): treat as generic

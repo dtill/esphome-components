@@ -24,7 +24,7 @@ FIELD_KIND = cv.one_of(
     "espresso_timestamp",
     "expresso_ii_timestamp", "expresso_ii_fw_version",
     "palletti_ii_timestamp", "palletti_ii_display_text",
-    "compact_timestamp", "comfort_boiler_err", "comfort_fw_version",
+    "compact_timestamp", "comfort_boiler_err", "comfort_fw_version", "comfort_display_text",
     lower=True
 )
 
@@ -101,4 +101,6 @@ async def to_code(config):
             cg.add(parent.set_comfort_boiler_err_text_sensor(var))
         elif k == "comfort_fw_version":
             cg.add(parent.set_comfort_fw_version_text_sensor(var))
+        elif k == "comfort_display_text":
+            cg.add(parent.set_comfort_display_text_sensor(var))
 

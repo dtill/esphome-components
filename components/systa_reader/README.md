@@ -759,7 +759,7 @@ button:
 | `systa_device` | required | One or more of `aqua`, `aqua_ii`, `modula`, `espresso`, `expresso_ii`, `palletti_ii`, `compact`, `comfort` |
 | `log_invalid` | `true` | Log frames with a bad checksum as an error |
 | `sensor_fault_as_nan` | `false` | Publish missing/broken temperature sensors as NaN, see [Missing or broken temperature sensors](#missing-or-broken-temperature-sensors) |
-| `test_data` | — | List of hex frames (`FC...` or `0F220400...`) injected every 10 s, for testing without a bus |
+| `test_data` | — | List of hex frames (`FC...`, `0F220400...` or `11220400...`) injected every 10 s, for testing without a bus |
 
 ## UART setup on ESP8266
 
@@ -876,6 +876,7 @@ Text sensors (`mode: field`):
 |---|---|
 | `comfort_boiler_err` | Boiler error register `[22]` as `0x0000` |
 | `comfort_fw_version` | Firmware version |
+| `comfort_display_text` | Display text of the SystaComfort (frame `11 22 04 00` + 32 characters), at most one update every 5 minutes |
 
 Binary sensors, from the status word at `[12]`, lowest bit first:
 `comfort_stat_phk`, `_phk2`, `_pk`, `_m1_open`, `_m1_close`, `_m2_open`,
