@@ -16,7 +16,7 @@ KIND = cv.one_of(
     # AQUA
     "aqua_tsa","aqua_tse","aqua_twu","aqua_tw2","aqua_pwm","aqua_sol","aqua_tag","aqua_gesamt","aqua_status_code","aqua_var1","aqua_stat",
     # AQUA_II
-    "aqua_ii_tsa","aqua_ii_twu","aqua_ii_tsv","aqua_ii_tam","aqua_ii_tse","aqua_ii_dfl","aqua_ii_pwm",
+    "aqua_ii_tsa","aqua_ii_two","aqua_ii_twu","aqua_ii_tsv","aqua_ii_tam","aqua_ii_tse","aqua_ii_dfl","aqua_ii_pwm",
     "aqua_ii_koll_lstg", "aqua_ii_tag","aqua_ii_gesamt", "aqua_ii_tsa1", "aqua_ii_tsa2", "aqua_ii_tam2", "aqua_ii_status_code",
     # MODULA
     "modula_ta","modula_two","modula_tbv","modula_tbr","modula_tv","modula_tv2",
@@ -67,6 +67,9 @@ async def to_code(config):
     elif k == "aqua_gesamt":        cg.add(parent.set_aqua_ges_sensor(s))
     elif k == "aqua_status_code":   cg.add(parent.set_aqua_status_code_sensor(s))
     elif k == "aqua_ii_tsa":        cg.add(parent.set_aqua_ii_tsa_sensor(s))
+    elif k == "aqua_ii_two":        cg.add(parent.set_aqua_ii_two_sensor(s))
+    # aqua_ii_twu: legacy name, the Aqua II has no lower storage sensor; same
+    # value as aqua_ii_two, kept for backwards compatibility
     elif k == "aqua_ii_twu":        cg.add(parent.set_aqua_ii_twu_sensor(s))
     elif k == "aqua_ii_tsv":        cg.add(parent.set_aqua_ii_tsv_sensor(s))
     elif k == "aqua_ii_tam":        cg.add(parent.set_aqua_ii_tam_sensor(s))

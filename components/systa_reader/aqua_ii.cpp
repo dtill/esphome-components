@@ -71,7 +71,9 @@ void Aqua2Decoder::on_fc_frame(const std::vector<uint8_t> &frame,
 
   // ---- Werte gemäß decode-systa-csv.sh
   float tsa  = r_.temp_s16(TAG_AQUA_II, "AQUA-II TSA (Kollektor)", read_i16_le(payload, 0)); // TSA1 (Kollektor)
-  float tw   = r_.temp_s16(TAG_AQUA_II, "AQUA-II TW (Speicher)", read_i16_le(payload, 2)); // TW Speicher
+  // Upper storage tank sensor (TWO, "Speicher oben" on the controller). The
+  // Aqua II has only this one storage sensor.
+  float tw   = r_.temp_s16(TAG_AQUA_II, "AQUA-II TWO (Speicher oben)", read_i16_le(payload, 2));
   float tsv  = r_.temp_s16(TAG_AQUA_II, "AQUA-II TSV (Vorlauf)", read_i16_le(payload, 4)); // TSV Vorlauf
   float tam  = r_.temp_s16(TAG_AQUA_II, "AQUA-II TAM (Außen)", read_i16_le(payload, 6)); // TAM Außen
   float tse  = r_.temp_s16(TAG_AQUA_II, "AQUA-II TSE (Rücklauf)", read_i16_le(payload, 10)); // TSE Rücklauf
@@ -97,7 +99,8 @@ void Aqua2Decoder::on_fc_frame(const std::vector<uint8_t> &frame,
 
   // ---- Publish
   r_.pub_aqua_ii_tsa(tsa);
-  r_.pub_aqua_ii_twu(tw);
+  r_.pub_aqua_ii_two(tw);
+  r_.pub_aqua_ii_twu(tw);  // legacy kind, same value (see systa_reader.h)
   r_.pub_aqua_ii_tsv(tsv);
   r_.pub_aqua_ii_tam(tam);
   r_.pub_aqua_ii_tse(tse);

@@ -146,8 +146,8 @@ sensor:
     state_class: measurement
   - platform: systa_reader
     systa_reader_id: systa_bus_01
-    kind: aqua_ii_twu
-    name: "AQUA-II TWU (Speicher Unten)"
+    kind: aqua_ii_two
+    name: "AQUA-II TWO (Speicher oben)"
     unit_of_measurement: "°C"
     accuracy_decimals: 1
     device_class: temperature

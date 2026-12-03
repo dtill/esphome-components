@@ -174,8 +174,8 @@ sensor:
     state_class: measurement
   - platform: systa_reader
     systa_reader_id: systa_bus_01
-    kind: aqua_ii_twu
-    name: "AQUA-II TWU (Speicher Unten)"
+    kind: aqua_ii_two
+    name: "AQUA-II TWO (Speicher oben)"
     unit_of_measurement: "°C"
     accuracy_decimals: 1
     device_class: temperature
@@ -886,6 +886,10 @@ Binary sensors, from the status word at `[12]`, lowest bit first:
 
 Besides the kinds in the example above: `aqua_ii_koll_lstg` (collector power)
 and the text sensor `aqua_ii_fw_version` (from `FD 05 AA 24`).
+
+`aqua_ii_two` is the storage tank sensor ("Speicher oben" on the controller);
+the Aqua II has no lower storage sensor. The older kind `aqua_ii_twu` publishes
+the same value and is kept for existing configs.
 
 ## Expresso II (`expresso_ii`)
 

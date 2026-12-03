@@ -114,6 +114,10 @@ public:
 
   // AQUA_II numeric
   void set_aqua_ii_tsa_sensor(sensor::Sensor *s) { aqua_ii_tsa_ = s; }
+  void set_aqua_ii_two_sensor(sensor::Sensor *s) { aqua_ii_two_ = s; }
+  // aqua_ii_twu: there is no lower storage sensor (TWU) on the Aqua II. This
+  // kind publishes the upper storage sensor (TWO) and only exists for
+  // backwards compatibility with existing configs; use aqua_ii_two instead.
   void set_aqua_ii_twu_sensor(sensor::Sensor *s) { aqua_ii_twu_ = s; }
   void set_aqua_ii_tsv_sensor(sensor::Sensor *s) { aqua_ii_tsv_ = s; }
   void set_aqua_ii_tam_sensor(sensor::Sensor *s) { aqua_ii_tam_ = s; }
@@ -139,6 +143,7 @@ public:
   inline void pub_aqua_ii_fw_version(const std::string &s) { if (aqua_ii_fw_version_) aqua_ii_fw_version_->publish_state(s); }
   // publish helpers
   inline void pub_aqua_ii_tsa(float v) { if (aqua_ii_tsa_)  aqua_ii_tsa_->publish_state(v);}
+  inline void pub_aqua_ii_two(float v) { if (aqua_ii_two_)  aqua_ii_two_->publish_state(v);}
   inline void pub_aqua_ii_twu(float v) { if (aqua_ii_twu_)  aqua_ii_twu_->publish_state(v);}
   inline void pub_aqua_ii_tsv(float v) { if (aqua_ii_tsv_)  aqua_ii_tsv_->publish_state(v);}
   inline void pub_aqua_ii_tam(float v) { if (aqua_ii_tam_)  aqua_ii_tam_->publish_state(v);}
@@ -637,7 +642,8 @@ private:
   Aqua2Decoder *aqua_ii_{nullptr};
   // AQUA-II sensors
   sensor::Sensor *aqua_ii_tsa_{nullptr};
-  sensor::Sensor *aqua_ii_twu_{nullptr};
+  sensor::Sensor *aqua_ii_two_{nullptr};
+  sensor::Sensor *aqua_ii_twu_{nullptr};  // legacy, same value as aqua_ii_two_
   sensor::Sensor *aqua_ii_tsv_{nullptr};
   sensor::Sensor *aqua_ii_tam_{nullptr};
   sensor::Sensor *aqua_ii_tse_{nullptr};
