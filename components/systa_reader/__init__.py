@@ -53,22 +53,23 @@ def _validate_test_data(value: str) -> str:
     raw = _hex_to_bytes(value)
     if len(raw) < 3:
         raise cv.Invalid("test_data: too short to be a valid frame.")
-    # FC frame?
-    if raw[0] == 0xFC:
+    # FC status or FD response frame (same shape)
+    if raw[0] in (0xFC, 0xFD):
+        kind = f"{raw[0]:02X}"
         if len(raw) < 3:
-            raise cv.Invalid("test_data (FC): too short.")
+            raise cv.Invalid(f"test_data ({kind}): too short.")
         declared_len = raw[1]
         total = 2 + declared_len + 1
         if len(raw) != total:
             raise cv.Invalid(
-                f"test_data (FC): length mismatch, got {len(raw)} bytes, "
+                f"test_data ({kind}): length mismatch, got {len(raw)} bytes, "
                 f"expected {total} (len={declared_len})."
             )
         exp = _twos_complement_checksum(raw)
         got = raw[-1]
         if got != exp:
             raise cv.Invalid(
-                f"test_data (FC): checksum mismatch, provided {got:02X}, expected {exp:02X}."
+                f"test_data ({kind}): checksum mismatch, provided {got:02X}, expected {exp:02X}."
             )
         return value.upper()
     # Display frame 0F 22 04 00 (solar) or 11 22 04 00 (SystaComfort), fixed 37 bytes
@@ -83,7 +84,7 @@ def _validate_test_data(value: str) -> str:
             )
         return value.upper()
 
-    raise cv.Invalid("test_data: unsupported frame header (expected FC..., 0F220400... or 11220400...).")
+    raise cv.Invalid("test_data: unsupported frame header (expected FC..., FD..., 0F220400... or 11220400...).")
 
 
 CONFIG_SCHEMA = cv.Schema({

@@ -17,7 +17,7 @@ KIND = cv.one_of(
 )
 
 CONFIG_SCHEMA = binary_sensor.binary_sensor_schema().extend({
-    cv.Required(CONF_PARENT_ID): cv.use_id(SystaReader),
+    cv.GenerateID(CONF_PARENT_ID): cv.use_id(SystaReader),  # optional with one systa_reader
     cv.Required("kind"): KIND,
 })
 

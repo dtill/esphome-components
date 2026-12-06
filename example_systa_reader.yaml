@@ -30,98 +30,78 @@ uart:
 systa_reader:                             # can be multiple systa_reader but only one per uart.
   - id: systa_bus_01
     uart_id: uart_bus
-    systa_device: [palletti_ii]     # call one or more devices [aqua, aqua_ii, modula, espresso, expresso_ii, palletti_ii, compact]
+    systa_device: [aqua_ii, compact]  # devices still decoded per device; not needed for aqua
     log_invalid: true                     # logs invalid frames for debugging purpose
     sensor_fault_as_nan: false  # true: publish missing/broken temp sensors as NaN
 
 sensor:
-    # AQUA sensors:
+  # ---------- Aqua (SystaSolar Aqua) ----------
   - platform: systa_reader
-    systa_reader_id: systa_bus_01
-    kind: aqua_tsa
-    name: "AQUA TSA (Kollektor)"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
+    kind: aqua_tsa                # °C
+    name: "Aqua TSA (collector)"
   - platform: systa_reader
-    systa_reader_id: systa_bus_01
-    kind: aqua_tse
-    name: "AQUA TSE (Eintritt)"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
+    kind: aqua_tse                # °C
+    name: "Aqua TSE (collector inlet)"
   - platform: systa_reader
-    systa_reader_id: systa_bus_01
-    kind: aqua_twu
-    name: "AQUA TWU (unten)"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
+    kind: aqua_twu                # °C
+    name: "Aqua TWU (tank bottom)"
   - platform: systa_reader
-    systa_reader_id: systa_bus_01
-    kind: aqua_tw2
-    name: "AQUA TW2 (oben)"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
+    kind: aqua_twu2               # °C
+    name: "Aqua TWU2 (tank 2 bottom)"
   - platform: systa_reader
-    systa_reader_id: systa_bus_01
-    kind: aqua_pwm
-    name: "AQUA PWM (Pumpe)"
-    unit_of_measurement: "%"
-    accuracy_decimals: 0
-    device_class: power_factor
-    state_class: measurement
+    kind: aqua_pump               # %
+    name: "Aqua pump PSO"
   - platform: systa_reader
-    systa_reader_id: systa_bus_01
-    kind: aqua_var1
-    name: "AQUA VAR1" # Not shure what dis value does, but it might be a kind of status as well.
-    accuracy_decimals: 0
-    state_class: measurement
+    kind: aqua_error_code         # number, text: aqua_error_code_text
+    name: "Aqua error code"
   - platform: systa_reader
-    systa_reader_id: systa_bus_01
-    kind: aqua_stat
-    name: "AQUA STAT" # This sensor is on some systems with aqua_ii the "STATUS_SOLAR"
-    accuracy_decimals: 0
-    state_class: measurement
-  - platform: systa_reader
-    systa_reader_id: systa_bus_01
-    kind: aqua_sol
-    name: "AQUA Solare Leistung"
-    unit_of_measurement: "kW"
-    accuracy_decimals: 0
-    device_class: energy
-    state_class: measurement
-  - platform: systa_reader
-    systa_reader_id: systa_bus_01
-    kind: aqua_tag
-    name: "AQUA Tagesgewinn"
-    unit_of_measurement: "kWh"
-    accuracy_decimals: 0
-    device_class: energy
-    state_class: total_increasing
-  - platform: systa_reader
-    systa_reader_id: systa_bus_01
-    kind: aqua_gesamt
-    name: "AQUA Solargewinn gesamt"
-    unit_of_measurement: "kWh"
-    accuracy_decimals: 0
-    device_class: energy
-    state_class: total
-  - platform: systa_reader
-    systa_reader_id: systa_bus_01
-    kind: aqua_status_code
-    name: "AQUA Status Code"
-    accuracy_decimals: 0
-    state_class: measurement
+    kind: aqua_yield_total        # kWh
+    name: "Aqua yield total"
+  # Aqua optional:
+  # - platform: systa_reader
+  #   kind: aqua_valve              # 0/1
+  #   name: "Aqua diverter valve ULV"
+  # - platform: systa_reader
+  #   kind: aqua_solar_state        # number, text: aqua_solar_state_text
+  #   name: "Aqua solar state"
+  # - platform: systa_reader
+  #   kind: aqua_frost_state        # number, text: aqua_frost_state_text
+  #   name: "Aqua frost protection state"
+  # - platform: systa_reader
+  #   kind: aqua_yield_day          # kWh, not confirmed
+  #   name: "Aqua yield day"
+  # - platform: systa_reader
+  #   kind: aqua_power              # scale not confirmed
+  #   name: "Aqua solar power"
+  # Aqua diagnostics:
+  # - platform: systa_reader
+  #   kind: aqua_ctr                # meaning not confirmed
+  #   name: "Aqua Ctr"
+  # - platform: systa_reader
+  #   kind: aqua_diag_flags         # bit field
+  #   name: "Aqua diagnostic flags"
+  # - platform: systa_reader
+  #   kind: aqua_diag_corr          # bit field
+  #   name: "Aqua diagnostic correction"
+  # Aqua settings and counters (only sent when the service software reads them):
+  # - platform: systa_reader
+  #   kind: aqua_dhw_setpoint       # °C
+  #   name: "Aqua hot water setpoint"
+  # - platform: systa_reader
+  #   kind: aqua_tank_max           # °C
+  #   name: "Aqua tank maximum"
+  # - platform: systa_reader
+  #   kind: aqua_flow_rate          # L/min
+  #   name: "Aqua flow rate setpoint"
+  # - platform: systa_reader
+  #   kind: aqua_pump_runtime       # h
+  #   name: "Aqua pump runtime"
+  # - platform: systa_reader
+  #   kind: aqua_energy_total       # kWh
+  #   name: "Aqua energy total"
 
     # AQUA-II sensors:
   - platform: systa_reader
-    systa_reader_id: systa_bus_01
     kind: aqua_ii_tsa
     name: "AQUA-II TSA (Kollektor)"
     unit_of_measurement: "°C"
@@ -129,7 +109,6 @@ sensor:
     device_class: temperature
     state_class: measurement
   - platform: systa_reader
-    systa_reader_id: systa_bus_01
     kind: aqua_ii_tsa1
     name: "AQUA-II TSA1 (Kollektor1)"
     unit_of_measurement: "°C"
@@ -137,7 +116,6 @@ sensor:
     device_class: temperature
     state_class: measurement
   - platform: systa_reader
-    systa_reader_id: systa_bus_01
     kind: aqua_ii_tsa2
     name: "AQUA-II TSA2 (Kollektor2)"
     unit_of_measurement: "°C"
@@ -145,7 +123,6 @@ sensor:
     device_class: temperature
     state_class: measurement
   - platform: systa_reader
-    systa_reader_id: systa_bus_01
     kind: aqua_ii_two
     name: "AQUA-II TWO (Speicher oben)"
     unit_of_measurement: "°C"
@@ -153,7 +130,6 @@ sensor:
     device_class: temperature
     state_class: measurement
   - platform: systa_reader
-    systa_reader_id: systa_bus_01
     kind: aqua_ii_tsv
     name: "AQUA-II TSV (Solarvorlauf)"
     id: aqua_ii_tsv
@@ -162,7 +138,6 @@ sensor:
     device_class: temperature
     state_class: measurement
   - platform: systa_reader
-    systa_reader_id: systa_bus_01
     kind: aqua_ii_tam
     name: "AQUA-II TAM (Außen)"
     unit_of_measurement: "°C"
@@ -170,7 +145,6 @@ sensor:
     device_class: temperature
     state_class: measurement
   - platform: systa_reader
-    systa_reader_id: systa_bus_01
     kind: aqua_ii_tam2
     name: "AQUA-II TAM2 (Außentemp2)"
     unit_of_measurement: "°C"
@@ -178,7 +152,6 @@ sensor:
     device_class: temperature
     state_class: measurement
   - platform: systa_reader
-    systa_reader_id: systa_bus_01
     kind: aqua_ii_tse
     name: "AQUA-II TSE (Solarrücklauf)"
     id: aqua_ii_tse
@@ -187,24 +160,20 @@ sensor:
     device_class: temperature
     state_class: measurement
   - platform: systa_reader
-    systa_reader_id: systa_bus_01
     kind: aqua_ii_dfl
     name: "AQUA-II Durchfluss"
     id: aqua_ii_dfl
-    unit_of_measurement: "l/min"
+    unit_of_measurement: "L/min"
     accuracy_decimals: 1
     device_class: volume_flow_rate
     state_class: measurement
   - platform: systa_reader
-    systa_reader_id: systa_bus_01
     kind: aqua_ii_pwm
     name: "AQUA-II PWM (Pumpe)"
     unit_of_measurement: "%"
     accuracy_decimals: 0
-    device_class: power_factor
     state_class: measurement
   - platform: systa_reader
-    systa_reader_id: systa_bus_01
     kind: aqua_ii_tag
     name: "AQUA-II Tagesgewinn"
     unit_of_measurement: "kWh"
@@ -212,7 +181,6 @@ sensor:
     device_class: energy
     state_class: total_increasing
   - platform: systa_reader
-    systa_reader_id: systa_bus_01
     kind: aqua_ii_gesamt
     name: "AQUA-II Solargewinn gesamt"
     unit_of_measurement: "kWh"
@@ -220,364 +188,12 @@ sensor:
     device_class: energy
     state_class: total_increasing
   - platform: systa_reader
-    systa_reader_id: systa_bus_01
     kind: aqua_ii_status_code
     name: "AQUA-II Status Code"
     accuracy_decimals: 0
 
-    # MODULA sensors:
-  - platform: systa_reader
-    systa_reader_id: systa_bus_01
-    kind: modula_ta
-    name: "MODULA TA"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-  - platform: systa_reader
-    systa_reader_id: systa_bus_01
-    kind: modula_two
-    name: "MODULA TWO"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-  - platform: systa_reader
-    systa_reader_id: systa_bus_01
-    kind: modula_tbv
-    name: "MODULA TBV"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-  - platform: systa_reader
-    systa_reader_id: systa_bus_01
-    kind: modula_tbr
-    name: "MODULA TBR"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-  - platform: systa_reader
-    systa_reader_id: systa_bus_01
-    kind: modula_tv
-    name: "MODULA TV"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-  - platform: systa_reader
-    systa_reader_id: systa_bus_01
-    kind: modula_tv2
-    name: "MODULA TV2"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-  - platform: systa_reader
-    systa_reader_id: systa_bus_01
-    kind: modula_tr
-    name: "MODULA TR"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-  - platform: systa_reader
-    systa_reader_id: systa_bus_01
-    kind: modula_tr2
-    name: "MODULA TR2"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-  - platform: systa_reader
-    systa_reader_id: systa_bus_01
-    kind: modula_tpo
-    name: "MODULA TPO"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-  - platform: systa_reader
-    systa_reader_id: systa_bus_01
-    kind: modula_tpu
-    name: "MODULA TPU"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-  - platform: systa_reader
-    systa_reader_id: systa_bus_01
-    kind: modula_tzr
-    name: "MODULA TZR"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-
-  # EXPRESSO sensors
-  - platform: systa_reader
-    systa_reader_id: systa_bus_01
-    kind: espresso_ta
-    name: "EXPRESSO TA"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-  - platform: systa_reader
-    systa_reader_id: systa_bus_01
-    kind: espresso_two
-    name: "EXPRESSO TWO"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-  - platform: systa_reader
-    systa_reader_id: systa_bus_01
-    kind: espresso_fa_tv
-    name: "EXPRESSO FA TV"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-  - platform: systa_reader
-    systa_reader_id: systa_bus_01
-    kind: espresso_fa_tr
-    name: "EXPRESSO FA TR"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-  - platform: systa_reader
-    systa_reader_id: systa_bus_01
-    kind: espresso_hk1_ti
-    name: "EXPRESSO HK1 TI"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-  - platform: systa_reader
-    systa_reader_id: systa_bus_01
-    kind: espresso_hk2_ti2
-    name: "EXPRESSO HK2 TI2"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-  - platform: systa_reader
-    systa_reader_id: systa_bus_01
-    kind: espresso_hk1_tv
-    name: "EXPRESSO HK1 TV"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-  - platform: systa_reader
-    systa_reader_id: systa_bus_01
-    kind: espresso_hk2_tv2
-    name: "EXPRESSO HK2 TV2"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-  - platform: systa_reader
-    systa_reader_id: systa_bus_01
-    kind: espresso_hk1_tr
-    name: "EXPRESSO HK1 TR"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-  - platform: systa_reader
-    systa_reader_id: systa_bus_01
-    kind: espresso_hk2_tr2
-    name: "EXPRESSO HK2 TR2"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-  - platform: systa_reader
-    systa_reader_id: systa_bus_01
-    kind: espresso_tpo
-    name: "EXPRESSO TPO"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-  - platform: systa_reader
-    systa_reader_id: systa_bus_01
-    kind: espresso_tpu
-    name: "EXPRESSO TPU"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-  - platform: systa_reader
-    systa_reader_id: systa_bus_01
-    kind: espresso_tzr
-    name: "EXPRESSO TZR"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-  - platform: systa_reader
-    systa_reader_id: systa_bus_01
-    kind: espresso_pk
-    name: "EXPRESSO PK"
-    unit_of_measurement: "%"
-    accuracy_decimals: 0
-    device_class: power_factor
-    state_class: measurement
-  - platform: systa_reader
-    systa_reader_id: systa_bus_01
-    kind: espresso_hk1_phk
-    name: "EXPRESSO HK1 PHK"
-    unit_of_measurement: "%"
-    accuracy_decimals: 0
-    device_class: power_factor
-    state_class: measurement
-  - platform: systa_reader
-    systa_reader_id: systa_bus_01
-    kind: espresso_hk2_phk2
-    name: "EXPRESSO HK2 PHK"
-    unit_of_measurement: "%"
-    accuracy_decimals: 0
-    device_class: power_factor
-    state_class: measurement
-
-  # PELLETTI-II sensors
-  - platform: systa_reader
-    systa_reader_id: systa_bus_01
-    kind: palletti_ii_ta
-    name: "PELLETTI-II TA"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-  - platform: systa_reader
-    systa_reader_id: systa_bus_01
-    kind: palletti_ii_two
-    name: "PELLETTI-II TWO"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-  - platform: systa_reader
-    systa_reader_id: systa_bus_01
-    kind: palletti_ii_fa_tv
-    name: "PELLETTI-II FA TV"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-  - platform: systa_reader
-    systa_reader_id: systa_bus_01
-    kind: palletti_ii_fa_tr
-    name: "PELLETTI-II FA TR"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-  - platform: systa_reader
-    systa_reader_id: systa_bus_01
-    kind: palletti_ii_hk1_ti
-    name: "PELLETTI-II HK1 TI"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-  - platform: systa_reader
-    systa_reader_id: systa_bus_01
-    kind: palletti_ii_hk2_ti2
-    name: "PELLETTI-II HK2 TI2"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-  - platform: systa_reader
-    systa_reader_id: systa_bus_01
-    kind: palletti_ii_hk1_tv
-    name: "PELLETTI-II HK1 TV"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-  - platform: systa_reader
-    systa_reader_id: systa_bus_01
-    kind: palletti_ii_hk2_tv2
-    name: "PELLETTI-II HK2 TV2"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-  - platform: systa_reader
-    systa_reader_id: systa_bus_01
-    kind: palletti_ii_hk1_tr
-    name: "PELLETTI-II HK1 TR"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-  - platform: systa_reader
-    systa_reader_id: systa_bus_01
-    kind: palletti_ii_hk2_tr2
-    name: "PELLETTI-II HK2 TR2"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-  - platform: systa_reader
-    systa_reader_id: systa_bus_01
-    kind: palletti_ii_tpo
-    name: "PELLETTI-II TPO"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-  - platform: systa_reader
-    systa_reader_id: systa_bus_01
-    kind: palletti_ii_tpu
-    name: "PELLETTI-II TPU"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-  - platform: systa_reader
-    systa_reader_id: systa_bus_01
-    kind: palletti_ii_tzr
-    name: "PELLETTI-II TZR"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-  - platform: systa_reader
-    systa_reader_id: systa_bus_01
-    kind: palletti_ii_pk
-    name: "PELLETTI-II PK"
-    unit_of_measurement: "%"
-    accuracy_decimals: 0
-    device_class: power_factor
-    state_class: measurement
-  - platform: systa_reader
-    systa_reader_id: systa_bus_01
-    kind: palletti_ii_hk1_phk
-    name: "PELLETTI-II HK1 PHK"
-    unit_of_measurement: "%"
-    accuracy_decimals: 0
-    device_class: power_factor
-    state_class: measurement
-  - platform: systa_reader
-    systa_reader_id: systa_bus_01
-    kind: palletti_ii_hk2_phk2
-    name: "PELLETTI-II HK2 PHK"
-    unit_of_measurement: "%"
-    accuracy_decimals: 0
-    device_class: power_factor
-    state_class: measurement
-
   # COPMACT sensors
   - platform: systa_reader
-    systa_reader_id: systa_bus_01
     kind: compact_ta
     name: "COMPACT TA"
     unit_of_measurement: "°C"
@@ -585,7 +201,6 @@ sensor:
     device_class: temperature
     state_class: measurement
   - platform: systa_reader
-    systa_reader_id: systa_bus_01
     kind: compact_two
     name: "COMPACT TWO"
     unit_of_measurement: "°C"
@@ -593,7 +208,6 @@ sensor:
     device_class: temperature
     state_class: measurement
   - platform: systa_reader
-    systa_reader_id: systa_bus_01
     kind: compact_fa_tv
     name: "COMPACT FA TV"
     unit_of_measurement: "°C"
@@ -601,7 +215,6 @@ sensor:
     device_class: temperature
     state_class: measurement
   - platform: systa_reader
-    systa_reader_id: systa_bus_01
     kind: compact_fa_tr
     name: "COMPACT FA TR"
     unit_of_measurement: "°C"
@@ -609,7 +222,6 @@ sensor:
     device_class: temperature
     state_class: measurement
   - platform: systa_reader
-    systa_reader_id: systa_bus_01
     kind: compact_ti
     name: "COMPACT TI"
     unit_of_measurement: "°C"
@@ -617,7 +229,6 @@ sensor:
     device_class: temperature
     state_class: measurement
   - platform: systa_reader
-    systa_reader_id: systa_bus_01
     kind: compact_ti_s
     name: "COMPACT TI SOLL"
     unit_of_measurement: "°C"
@@ -625,7 +236,6 @@ sensor:
     device_class: temperature
     state_class: measurement
   - platform: systa_reader
-    systa_reader_id: systa_bus_01
     kind: compact_tv_s
     name: "COMPACT TV SOLL"
     unit_of_measurement: "°C"
@@ -633,7 +243,6 @@ sensor:
     device_class: temperature
     state_class: measurement
   - platform: systa_reader
-    systa_reader_id: systa_bus_01
     kind: compact_two_s
     name: "COMPACT TWO SOLL"
     unit_of_measurement: "°C"
@@ -641,81 +250,55 @@ sensor:
     device_class: temperature
     state_class: measurement
   - platform: systa_reader
-    systa_reader_id: systa_bus_01
     kind: compact_status_code
     name: "COMPACT Status Code"
     accuracy_decimals: 0
 
 text_sensor:
-  # AQUA text sensors:
+  # ---------- Aqua ----------
   - platform: systa_reader
-    systa_reader_id: systa_bus_01
     mode: field
-    kind: aqua_status_text
-    name: "AQUA Status Text"
+    kind: aqua_error_code_text
+    name: "Aqua error"
   - platform: systa_reader
-    systa_reader_id: systa_bus_01
     mode: field
-    kind: aqua_timestamp
-    name: "AQUA Zeitstempel"
+    kind: aqua_timestamp          # DD.MM hh:mm
+    name: "Aqua clock"
   - platform: systa_reader
-    systa_reader_id: systa_bus_01
     mode: field
-    kind: aqua_display_text
-    name: "AQUA Displaytext"
+    kind: aqua_display_text       # both display lines, at most one update per 5 min
+    name: "Aqua display"
   - platform: systa_reader
-    systa_reader_id: systa_bus_01
     mode: field
     kind: aqua_fw_version
+    name: "Aqua firmware"
     entity_category: diagnostic
-    name: "AQUA FW Version"
+  # Aqua optional:
+  # - platform: systa_reader
+  #   mode: field
+  #   kind: aqua_solar_state_text
+  #   name: "Aqua solar state"
+  # - platform: systa_reader
+  #   mode: field
+  #   kind: aqua_frost_state_text
+  #   name: "Aqua frost protection state"
 
   # AQUA-II text sensors:
   - platform: systa_reader
-    systa_reader_id: systa_bus_01
     mode: field
     kind: aqua_ii_status_text
     name: "AQUA-II Status Text"
   - platform: systa_reader
-    systa_reader_id: systa_bus_01
     mode: field
     kind: aqua_ii_timestamp
     name: "AQUA-II Zeitstempel"
   - platform: systa_reader
-    systa_reader_id: systa_bus_01
     mode: field
     kind: aqua_ii_fw_version
     name: "AQUA-II FW Version"
 
-  # MODULA text sensors:
-  - platform: systa_reader
-    systa_reader_id: systa_bus_01
-    mode: field
-    kind: modula_timestamp
-    name: "MODULA Zeitstempel"
-
-  # EXPRESSO text sensors:
-  - platform: systa_reader
-    systa_reader_id: systa_bus_01
-    mode: field
-    kind: espresso_timestamp
-    name: "EXPRESSO Zeitstempel"
-
-  # PELLETTI-II text sensors:
-  - platform: systa_reader
-    systa_reader_id: systa_bus_01
-    mode: field
-    kind: palletti_ii_timestamp
-    name: "PELLETTI-II Zeitstempel"
-  - platform: systa_reader
-    systa_reader_id: systa_bus_01
-    mode: field
-    kind: palletti_ii_display_text
-    name: "PELLETTI-II Displaytext"
-
   # COMPACT text sensors:
   - platform: systa_reader
-    systa_reader_id: systa_bus_01
     mode: field
     kind: compact_timestamp
     name: "Compact Zeitstempel"

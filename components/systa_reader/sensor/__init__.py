@@ -2,6 +2,7 @@ import esphome.codegen as cg
 import esphome.config_validation as cv
 from esphome.components import sensor
 from .. import systa_ns, SystaReader
+from ..kinds import KINDS, ALIASES
 
 CONF_PARENT_ID = "systa_reader_id"
 CONF_KIND = "kind"
@@ -13,8 +14,6 @@ EXPRESSO_II_RAW_OFFSETS = [18, 28, 30, 32, 35, 36, 37, 38, 42, 44, 46, 48]
 _EXPRESSO_II_RAW_KINDS = [f"expresso_ii_raw_{o}" for o in EXPRESSO_II_RAW_OFFSETS]
 
 KIND = cv.one_of(
-    # AQUA
-    "aqua_tsa","aqua_tse","aqua_twu","aqua_tw2","aqua_pwm","aqua_sol","aqua_tag","aqua_gesamt","aqua_status_code","aqua_var1","aqua_stat",
     # AQUA_II
     "aqua_ii_tsa","aqua_ii_two","aqua_ii_twu","aqua_ii_tsv","aqua_ii_tam","aqua_ii_tse","aqua_ii_dfl","aqua_ii_pwm",
     "aqua_ii_koll_lstg", "aqua_ii_tag","aqua_ii_gesamt", "aqua_ii_tsa1", "aqua_ii_tsa2", "aqua_ii_tam2", "aqua_ii_status_code",
@@ -43,30 +42,43 @@ KIND = cv.one_of(
     "comfort_bst", "comfort_kst", "comfort_sens",
     "comfort_ba1", "comfort_niv1", "comfort_ba2", "comfort_niv2",
     "comfort_phk1", "comfort_phk2", "comfort_pkes",
+    # table-driven kinds (generated from the .ksy) and their old names
+    *[k for k, v in KINDS.items() if v["platform"] == "sensor"],
+    *[a for a, k in ALIASES.items() if KINDS[k]["platform"] == "sensor"],
     lower=True
 )
 
-CONFIG_SCHEMA = sensor.sensor_schema().extend({
-    cv.Required(CONF_PARENT_ID): cv.use_id(SystaReader),
+
+def _table_kind(k):
+    k = ALIASES.get(str(k).lower(), str(k).lower())
+    v = KINDS.get(k)
+    return v if v and v["platform"] == "sensor" else None
+
+
+def _defaults(config):
+    """unit, accuracy, device and state class from kinds.py unless set in the YAML."""
+    v = _table_kind(config.get(CONF_KIND, ""))
+    if v and v["defaults"]:
+        config = config.copy()
+        for key, val in v["defaults"].items():
+            config.setdefault(key, val)
+    return config
+
+
+CONFIG_SCHEMA = cv.All(_defaults, sensor.sensor_schema().extend({
+    cv.GenerateID(CONF_PARENT_ID): cv.use_id(SystaReader),  # optional with one systa_reader
     cv.Required(CONF_KIND): KIND,
-})
+}))
 
 async def to_code(config):
     parent = await cg.get_variable(config[CONF_PARENT_ID])
     s = await sensor.new_sensor(config)
     k = config[CONF_KIND]
-    if   k == "aqua_tsa":           cg.add(parent.set_aqua_tsa_sensor(s))
-    elif k == "aqua_tse":           cg.add(parent.set_aqua_tse_sensor(s))
-    elif k == "aqua_twu":           cg.add(parent.set_aqua_twu_sensor(s))
-    elif k == "aqua_tw2":           cg.add(parent.set_aqua_tw2_sensor(s))
-    elif k == "aqua_pwm":           cg.add(parent.set_aqua_pwm_sensor(s))
-    elif k == "aqua_var1":          cg.add(parent.set_aqua_var1_sensor(s))
-    elif k == "aqua_stat":          cg.add(parent.set_aqua_stat_sensor(s))
-    elif k == "aqua_sol":           cg.add(parent.set_aqua_sol_sensor(s))
-    elif k == "aqua_tag":           cg.add(parent.set_aqua_tag_sensor(s))
-    elif k == "aqua_gesamt":        cg.add(parent.set_aqua_ges_sensor(s))
-    elif k == "aqua_status_code":   cg.add(parent.set_aqua_status_code_sensor(s))
-    elif k == "aqua_ii_tsa":        cg.add(parent.set_aqua_ii_tsa_sensor(s))
+    v = _table_kind(k)
+    if v:
+        cg.add(parent.add_field_sensor(v["field_num"], s))
+        return
+    if   k == "aqua_ii_tsa":        cg.add(parent.set_aqua_ii_tsa_sensor(s))
     elif k == "aqua_ii_two":        cg.add(parent.set_aqua_ii_two_sensor(s))
     # aqua_ii_twu: legacy name, the Aqua II has no lower storage sensor; same
     # value as aqua_ii_two, kept for backwards compatibility

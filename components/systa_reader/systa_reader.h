@@ -4,13 +4,13 @@
 #include "esphome/components/text_sensor/text_sensor.h"
 #include "esphome/components/uart/uart.h"
 #include "esphome/core/component.h"
+#include "decoder.h"
 #include <string>
 #include <vector>
 
 namespace esphome {
 namespace systa_reader {
 
-class AquaDecoder;
 class Aqua2Decoder;
 class ModulaDecoder;
 class EspressoDecoder;
@@ -45,6 +45,13 @@ public:
   void set_log_invalid(bool v) { log_invalid_ = v; }
   void set_sensor_fault_as_nan(bool v) { sensor_fault_as_nan_ = v; }
 
+  // table-driven fields (kinds.py: field_num / group_num)
+  void add_field_sensor(uint8_t field, sensor::Sensor *s) { table_.add_sensor(field, s); }
+  void add_field_text_sensor(uint8_t field, text_sensor::TextSensor *s) { table_.add_text_sensor(field, s); }
+  void add_group_text_sensor(uint8_t group, text_sensor::TextSensor *s) { table_.add_group_sensor(group, s); }
+  void add_version_text_sensor(uint8_t address, text_sensor::TextSensor *s) { table_.add_version_sensor(address, s); }
+  void add_display_text_sensor(uint8_t channel, text_sensor::TextSensor *s) { table_.add_display_sensor(channel, s); }
+
   // lifecycle
   void setup() override;
   void loop() override;
@@ -58,14 +65,14 @@ public:
     virtual ~HexSink() = default;
   };
   void add_sink_all(HexSink *s) { sinks_all_.push_back(s); }
-  void add_sink_aqua(HexSink *s) { sinks_aqua_.push_back(s); }
+  // FC frames with this source address (0B Aqua, ...), after the checksum check
+  void add_sink_source(uint8_t address, HexSink *s) { sinks_source_.push_back({address, s}); }
   void add_sink_aqua_ii(HexSink *s) { sinks_aqua_ii_.push_back(s); }
   void add_sink_palletti_ii(HexSink *s) { sinks_palletti_ii_.push_back(s); }
   void add_sink_comfort(HexSink *s) { sinks_comfort_.push_back(s); }
   void add_sink_expresso_ii(HexSink *s) { sinks_expresso_ii_.push_back(s); }
 
   friend class ModulaDecoder;
-  friend class AquaDecoder;
   friend class Aqua2Decoder;
   friend class EspressoDecoder;
   friend class Palletti2Decoder;
@@ -74,43 +81,6 @@ public:
   friend class Expresso2Decoder;
 
   // setters (werden von Subplatforms aufgerufen)
-
-  // AQUA numeric
-  void set_aqua_tsa_sensor(sensor::Sensor *s) { aqua_tsa_ = s; }
-  void set_aqua_tse_sensor(sensor::Sensor *s) { aqua_tse_ = s; }
-  void set_aqua_twu_sensor(sensor::Sensor *s) { aqua_twu_ = s; }
-  void set_aqua_tw2_sensor(sensor::Sensor *s) { aqua_tw2_ = s; }
-  void set_aqua_pwm_sensor(sensor::Sensor *s) { aqua_pwm_ = s; }
-  void set_aqua_var1_sensor(sensor::Sensor *s) { aqua_var1_ = s; }
-  void set_aqua_stat_sensor(sensor::Sensor *s) { aqua_stat_ = s; }
-  void set_aqua_sol_sensor(sensor::Sensor *s) { aqua_sol_ = s; }
-  void set_aqua_tag_sensor(sensor::Sensor *s) { aqua_tag_ = s; }
-  void set_aqua_ges_sensor(sensor::Sensor *s) { aqua_ges_ = s; }
-  void set_aqua_status_code_sensor(sensor::Sensor *s) { aqua_status_code_ = s; }
-  // AQUA text
-  void set_aqua_status_text_sensor(text_sensor::TextSensor *t) {aqua_status_text_ = t;}
-  void set_aqua_timestamp_text_sensor(text_sensor::TextSensor *t) { aqua_timestamp_ = t;}
-  // Aqua-Display
-  void set_aqua_display_text_sensor(text_sensor::TextSensor *t) {aqua_display_text_ = t;}
-  inline void pub_aqua_display_text(const std::string &s) {if (aqua_display_text_)aqua_display_text_->publish_state(s);}
-  // Aqua firmware version (announced periodically via FD 05 AA 0B M m p chk)
-  void set_aqua_fw_version_text_sensor(text_sensor::TextSensor *t) { aqua_fw_version_ = t; }
-  inline void pub_aqua_fw_version(const std::string &s) { if (aqua_fw_version_) aqua_fw_version_->publish_state(s); }
-
-  // publish helpers
-  inline void pub_aqua_tsa(float v) { if (aqua_tsa_)    aqua_tsa_->publish_state(v);}
-  inline void pub_aqua_tse(float v) { if (aqua_tse_)    aqua_tse_->publish_state(v);}
-  inline void pub_aqua_twu(float v) { if (aqua_twu_)    aqua_twu_->publish_state(v);}
-  inline void pub_aqua_tw2(float v) { if (aqua_tw2_)    aqua_tw2_->publish_state(v);}
-  inline void pub_aqua_pwm(int v)   { if (aqua_pwm_)    aqua_pwm_->publish_state(v);}
-  inline void pub_aqua_var1(int v)  { if (aqua_var1_)   aqua_var1_->publish_state(v);}
-  inline void pub_aqua_stat(int v)  { if (aqua_stat_)   aqua_stat_->publish_state(v);}
-  inline void pub_aqua_sol(float v) { if (aqua_sol_)    aqua_sol_->publish_state(v);}
-  inline void pub_aqua_tag(float v) { if (aqua_tag_)    aqua_tag_->publish_state(v);}
-  inline void pub_aqua_ges(float v) { if (aqua_ges_)    aqua_ges_->publish_state(v);}
-  inline void pub_aqua_status_code(int v)   {if (aqua_status_code_) aqua_status_code_->publish_state(v);}
-  inline void pub_aqua_status_text(const std::string &s) { if (aqua_status_text_) aqua_status_text_->publish_state(s);}
-  inline void pub_aqua_timestamp(const std::string &s) {if (aqua_timestamp_)aqua_timestamp_->publish_state(s);}
 
   // AQUA_II numeric
   void set_aqua_ii_tsa_sensor(sensor::Sensor *s) { aqua_ii_tsa_ = s; }
@@ -537,10 +507,6 @@ public:
     for (auto *s : sinks_all_)
       s->publish_frame_hex(hex);
   }
-  void publish_hex_aqua(const std::string &hex) {
-    for (auto *s : sinks_aqua_)
-      s->publish_frame_hex(hex);
-  }
   void publish_hex_aqua_ii(const std::string &hex) {
     for (auto *s : sinks_aqua_ii_)
       s->publish_frame_hex(hex);
@@ -571,7 +537,9 @@ private:
   // ESP_LOGV when we either sync up, hit the cap, or get a hard desync from a
   // rejected partial frame. Lets unknown sender frames show up in the log.
   std::vector<uint8_t> skipped_;
-  static constexpr size_t kSkippedFlushCap = 256;
+  // 128 bytes = 256 hex chars: stays below the logger line limit
+  // (tx_buffer_size 512 incl. prefix), longer lines get truncated.
+  static constexpr size_t kSkippedFlushCap = 128;
   void flush_skipped_(const char *reason);
 
   // Emit a labeled ESP_LOGV line ("FC HEX:", "Cmd HEX:", "Display HEX:", …)
@@ -598,6 +566,7 @@ private:
                                  const std::vector<uint8_t> &payload,
                                  const std::string &hex);
   // kleiner Router für 0F-Frames (ruft nur das gewählte Gerät auf)
+  void route_version_frame_(const std::vector<uint8_t> &frame);
   void route_display_frame_to_device_(const std::vector<uint8_t> &frame,
                                       const std::vector<uint8_t> &payload,
                                       const std::string &hex);
@@ -609,34 +578,21 @@ private:
 
   // state
   std::vector<HexSink *> sinks_all_;
-  std::vector<HexSink *> sinks_aqua_;
+  struct SourceSink {
+    uint8_t address;
+    HexSink *sink;
+  };
+  std::vector<SourceSink> sinks_source_;
   std::vector<HexSink *> sinks_aqua_ii_;
   std::vector<HexSink *> sinks_palletti_ii_;
   std::vector<HexSink *> sinks_comfort_;
   std::vector<HexSink *> sinks_expresso_ii_;
   bool log_invalid_{true};
   bool sensor_fault_as_nan_{false};
+  TableDecoder table_;
   float temp_fault_(const char *tag, const char *name, float value,
                     uint16_t raw) const;
 
-  // decoder instances
-  AquaDecoder *aqua_{nullptr};
-  // AQUA sensors
-  sensor::Sensor *aqua_tsa_{nullptr};
-  sensor::Sensor *aqua_tse_{nullptr};
-  sensor::Sensor *aqua_twu_{nullptr};
-  sensor::Sensor *aqua_tw2_{nullptr};
-  sensor::Sensor *aqua_pwm_{nullptr};
-  sensor::Sensor *aqua_var1_{nullptr};
-  sensor::Sensor *aqua_stat_{nullptr};
-  sensor::Sensor *aqua_sol_{nullptr};
-  sensor::Sensor *aqua_tag_{nullptr};
-  sensor::Sensor *aqua_ges_{nullptr};
-  sensor::Sensor *aqua_status_code_{nullptr};
-  text_sensor::TextSensor *aqua_status_text_{nullptr};
-  text_sensor::TextSensor *aqua_timestamp_{nullptr};
-  text_sensor::TextSensor *aqua_display_text_{nullptr};
-  text_sensor::TextSensor *aqua_fw_version_{nullptr};
 
   // decoder instances
   Aqua2Decoder *aqua_ii_{nullptr};

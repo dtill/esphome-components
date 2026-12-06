@@ -1,5 +1,4 @@
 #include "systa_reader.h"
-#include "aqua.h"
 #include "aqua_ii.h"
 #include "comfort.h"
 #include "compact.h"
@@ -16,8 +15,6 @@ namespace systa_reader {
 static const char *const TAG = "systa_reader";
 
 void SystaReader::setup() {
-  if ((enabled_mask_ & DEV_AQUA) && !aqua_)
-    aqua_ = new AquaDecoder(*this);
   if ((enabled_mask_ & DEV_AQUA_II) && !aqua_ii_)
     aqua_ii_ = new Aqua2Decoder(*this);
   if ((enabled_mask_ & DEV_MODULA) && !modula_)
@@ -89,7 +86,7 @@ void SystaReader::loop() {
           const size_t expect = expect_total_if_known_(cur_);
           if (expect == SIZE_MAX) {
             // hard desync: log the rejected partial, then resync
-            ESP_LOGV(TAG, "REJECT HEX: %s", to_hex_(cur_).c_str());
+            ESP_LOGV(TAG, "%-18s HEX: %s", "REJECT", to_hex_(cur_).c_str());
             // push the bytes back into skipped_ minus the first (sync byte
             // that didn't pan out) so a fresh sync inside them can still
             // surface in the log
@@ -206,6 +203,8 @@ void SystaReader::loop() {
           ESP_LOGD(TAG, "COMMAND: type: %s hex: [%s]", type, hex.c_str());
         }
       }
+      if (cur_[0] == 0xFC || cur_[0] == 0xFD)
+        table_.on_frame(cur_, sensor_fault_as_nan_);
       if (cur_[0] == 0xFC) {
         // payload for device decoders
         std::vector<uint8_t> payload(cur_.begin() + 4, cur_.end() - 1);
@@ -223,23 +222,7 @@ void SystaReader::loop() {
         }
       } else if (cur_[0] == 0xFD && cur_.size() == 8 && cur_[1] == 0x05 &&
                  cur_[2] == 0xAA) {
-        // Firmware-version announce: FD 05 AA <addr> <major> <minor> <patch> <chk>
-        // 0x0B = Aqua/Solar, 0x0C = Comfort (per SystaBridge), 0x24 = Aqua II,
-        // 0x14 = Expresso II.
-        // <addr> matches the f2 byte of that device's FC frames.
-        // Routed to the per-device decoder so the version-parsing logic
-        // lives next to the rest of that device's code.
-        const uint8_t addr = cur_[3];
-        if (addr == 0x0B && (enabled_mask_ & DEV_AQUA) && aqua_) {
-          aqua_->on_fd_version_frame(cur_[4], cur_[5], cur_[6]);
-        } else if (addr == 0x0C && (enabled_mask_ & DEV_COMFORT) && comfort_) {
-          comfort_->on_fd_version_frame(cur_[4], cur_[5], cur_[6]);
-        } else if (addr == 0x24 && (enabled_mask_ & DEV_AQUA_II) && aqua_ii_) {
-          aqua_ii_->on_fd_version_frame(cur_[4], cur_[5], cur_[6]);
-        } else if (addr == 0x14 && (enabled_mask_ & DEV_EXPRESSO_II) &&
-                   expresso_ii_) {
-          expresso_ii_->on_fd_version_frame(cur_[4], cur_[5], cur_[6]);
-        }
+        route_version_frame_(cur_);
       }
       // 4) reset for next frame (there may already be more bytes pending)
       cur_.clear();
@@ -257,10 +240,10 @@ void SystaReader::route_fc_frame_to_device_(const std::vector<uint8_t> &frame,
     return;
   const uint8_t f2 = frame[2];
   const uint8_t f3 = frame[3];
-  // AQUA: FC .. 0B 01
-  if ((enabled_mask_ & DEV_AQUA) && f2 == 0x0B && f3 == 0x01 && aqua_) {
-    aqua_->on_fc_frame(frame, payload, hex);
-  }
+  // raw hex per source address (text_sensor mode: raw, filter: aqua)
+  for (auto &e : sinks_source_)
+    if (e.address == f2)
+      e.sink->publish_frame_hex(hex);
   // AQUA_II: FC .. 24 01
   if ((enabled_mask_ & DEV_AQUA_II) && f2 == 0x24 && f3 == 0x01 && aqua_ii_) {
     aqua_ii_->on_fc_frame(frame, payload, hex);
@@ -294,6 +277,21 @@ void SystaReader::route_fc_frame_to_device_(const std::vector<uint8_t> &frame,
   // (future devices: add more blocks like above)
 }
 
+// Firmware-version announce: FD 05 AA <addr> <major> <minor> <patch> <chk>
+// <addr> is the source address of that device's FC frames (0B Aqua, 0C
+// Comfort, 14 Expresso II, 24 Aqua II).
+void SystaReader::route_version_frame_(const std::vector<uint8_t> &frame) {
+  const uint8_t addr = frame[3];
+  table_.on_version(addr, frame[4], frame[5], frame[6]);
+  if (addr == 0x0C && (enabled_mask_ & DEV_COMFORT) && comfort_) {
+    comfort_->on_fd_version_frame(frame[4], frame[5], frame[6]);
+  } else if (addr == 0x24 && (enabled_mask_ & DEV_AQUA_II) && aqua_ii_) {
+    aqua_ii_->on_fd_version_frame(frame[4], frame[5], frame[6]);
+  } else if (addr == 0x14 && (enabled_mask_ & DEV_EXPRESSO_II) && expresso_ii_) {
+    expresso_ii_->on_fd_version_frame(frame[4], frame[5], frame[6]);
+  }
+}
+
 // Display frames (0x0F 22 04 00 … CHK)
 void SystaReader::route_display_frame_to_device_(
     const std::vector<uint8_t> &frame, const std::vector<uint8_t> &payload,
@@ -301,10 +299,7 @@ void SystaReader::route_display_frame_to_device_(
   if (frame.size() < 4 || frame[0] != 0x0F || frame[1] != 0x22 ||
       frame[2] != 0x04 || frame[3] != 0x00)
     return;
-  // If only AQUA should consume display frames, keep only AQUA here.
-  if ((enabled_mask_ & DEV_AQUA) && aqua_) {
-    aqua_->on_display_frame(frame, payload, hex);
-  }
+  table_.on_display(0x0F, payload.data(), payload.size());
   if ((enabled_mask_ & DEV_PALLETTI_II) && palletti_ii_) {
     palletti_ii_->on_display_frame(frame, payload, hex);
   }
@@ -328,22 +323,64 @@ void SystaReader::log_frame_hex_(const std::vector<uint8_t> &frame,
                                    frame[1] == 0x22 && frame[2] == 0x04 &&
                                    frame[3] == 0x00);
   const char *label = "?";
+  // device frames: "<device> <what>", device by address (FC/FD source,
+  // FD 05 AA <addr> version announce, command destination)
+  const char *what = nullptr;
+  bool cmd = false;
+  int addr = -1;
   switch (frame[0]) {
-    case 0xFC: label = "FC"; break;
-    case 0xFD: label = "FD"; break;
-    case 0x0F:
-      label = is_std_display ? "Display"
-                             : (is_short_display ? "Display Setting"
-                                                 : "Display Extra");
+    case 0xFC: what = "Status"; addr = frame[2]; break;
+    case 0xFD:
+      if (frame[2] == 0xAA) {
+        what = "FW";
+        addr = frame[3];
+      } else {
+        what = "Reply";
+        addr = frame[2];
+      }
       break;
-    case 0x0A: label = "Cmd"; break;
-    case 0x0B: label = "Cmd"; break;
-    case 0x0C: label = "Cmd"; break;
+    case 0x0F:
+      // kind 81: custom LCD characters (5 x 8 pixel bitmaps)
+      label = is_std_display     ? "Display Content"
+              : is_short_display ? "Display Setting"
+              : frame[2] == 0x81 ? "Display Glyphs"
+                                 : "Display Extra";
+      break;
+    case 0x0A:
+    case 0x0B:
+    case 0x0C:
+      cmd = true;
+      addr = frame[0];
+      break;
     case 0x11:
       label = is_comfort_display ? "Comfort Display" : "Comfort Extra";
       break;
   }
-  ESP_LOGV(TAG, "%s HEX: %s", label, hex.c_str());
+  char full[24];
+  if (addr >= 0) {
+    const char *dev = nullptr;
+    switch (addr) {
+      case 0x0A: dev = "Service box"; break;
+      case 0x0B: dev = "Aqua"; break;
+      case 0x0C: dev = "Comfort"; break;
+      case 0x0D: dev = "Compact"; break;
+      case 0x14: dev = "Expresso II"; break;
+      case 0x24: dev = "Aqua II"; break;
+    }
+    char unknown[8];
+    if (dev == nullptr) {
+      snprintf(unknown, sizeof(unknown), "Dev %02X", addr);
+      dev = unknown;
+    }
+    if (cmd)
+      snprintf(full, sizeof(full), "Cmd to %s", dev);
+    else
+      snprintf(full, sizeof(full), "%s %s", dev, what);
+    label = full;
+  }
+  // label padded to the longest one ("Expresso II Status", "Cmd to Expresso II"),
+  // so the hex lines up
+  ESP_LOGV(TAG, "%-18s HEX: %s", label, hex.c_str());
 }
 
 void SystaReader::flush_skipped_(const char *reason) {
@@ -455,6 +492,8 @@ void SystaReader::inject_test_frames_() {
     publish_hex_all(hex);
 
     // 5) Gerätespezifisch routen (wie echte Frames)
+    if (frame[0] == 0xFC || frame[0] == 0xFD)
+      table_.on_frame(frame, sensor_fault_as_nan_);
     std::vector<uint8_t> payload;
     if (frame[0] == 0xFC) {
       if (frame.size() >= 5)
@@ -470,6 +509,8 @@ void SystaReader::inject_test_frames_() {
         payload.assign(frame.begin() + 4, frame.end() - 1);
         comfort_->on_display_frame(frame, payload, hex);
       }
+    } else if (frame.size() == 8 && frame[0] == 0xFD && frame[1] == 0x05 && frame[2] == 0xAA) {
+      route_version_frame_(frame);
     }
   }
 }
@@ -494,12 +535,13 @@ SystaReader::expect_total_if_known_(const std::vector<uint8_t> &v) const {
   }
 
   if (v[0] == 0xFD) {
-    // FD <len> <data[len]> <checksum>. SystaBridge confirms subtypes up to
-    // len=0x2F (heating-curve dumps), so cap generously rather than at 32.
+    // FD <len> <data[len]> <checksum>. Longest seen: Aqua block 02 FW 2.15
+    // (FD 47, 71 bytes) and Aqua error log (FD 57, 87 bytes); same cap as
+    // command frames.
     if (v.size() < 2)
       return 0;
     const uint8_t len = v[1];
-    static constexpr size_t kFdMaxLen = 64;
+    static constexpr size_t kFdMaxLen = 0x80;
     if (len < 1 || len > kFdMaxLen) {
       return SIZE_MAX;
     }
