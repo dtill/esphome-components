@@ -1,0 +1,37 @@
+# ESPHome view of the protocol fields. Read by the generator together with the
+# .ksy specs; it writes systa_fields.h and kinds.py.
+#
+# Derived automatically, so not listed here:
+#   kind              <device>_<field id>, a trailing "_raw" is dropped
+#   platform          enum field: sensor (number) + text_sensor "<kind>_text";
+#                     clock group: text_sensor; everything else: sensor
+#   unit, decimals    from -unit and -scale
+#   device_class,     from the unit (°C temperature, kWh energy, h duration, ...)
+#   state_class
+#
+# Keys per field ("<ksy type>.<field id>" or "<ksy type>.<group>"):
+#   kind:     different kind name
+#   legacy:   old kind names, stay valid forever
+#   text_legacy: old kind names of the "<kind>_text" text sensor
+#   skip:     no kind (e.g. same value as in another frame)
+#   unit_of_measurement, accuracy_decimals, device_class, state_class: override
+
+aqua:
+  address: 0x0B
+  extra:
+    fw_version: {platform: text_sensor, source: version}
+    display_text: {platform: text_sensor, source: display_0f}
+  fields:
+    block01.twu2_raw: {legacy: [aqua_tw2]}
+    block01.pump: {legacy: [aqua_pwm]}
+    block01.solar_state: {legacy: [aqua_var1]}
+    block01.error_code: {legacy: [aqua_status_code], text_legacy: [aqua_status_text]}
+    block01.frost_state: {legacy: [aqua_stat]}
+    block01.power: {legacy: [aqua_sol]}
+    block01.yield_day: {legacy: [aqua_tag]}
+    block01.yield_total: {legacy: [aqua_gesamt]}
+    block01.clock: {kind: aqua_timestamp}
+    block02_base.error_code: {skip: true}   # same value as in block 01
+    block02_base.energy_total: {accuracy_decimals: 1}
+    block02_base.pump_runtime: {accuracy_decimals: 1}
+    block02_base.frost_runtime: {accuracy_decimals: 1}

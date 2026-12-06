@@ -1,0 +1,61 @@
+#pragma once
+// Generic decoder for the frame types in systa_fields.h (generated from the
+// .ksy specs), plus firmware version (FD 05 AA) and display text (0F). Only
+// fields with a registered sensor are read. A value is published when it
+// changes and at least every REPUBLISH_MS. Field and group numbers come from
+// kinds.py (Python codegen), so main.cpp never includes the tables.
+
+#include <cstdint>
+#include <string>
+#include <vector>
+
+#include "esphome/components/sensor/sensor.h"
+#include "esphome/components/text_sensor/text_sensor.h"
+
+namespace esphome {
+namespace systa_reader {
+
+class TableDecoder {
+ public:
+  static constexpr uint32_t REPUBLISH_MS = 60 * 1000;
+  // display text changes are published at most this often
+  static constexpr uint32_t DISPLAY_MIN_INTERVAL_MS = 5 * 60 * 1000;
+
+  void add_sensor(uint8_t field, sensor::Sensor *s) { add_(field, NUMBER, s); }
+  void add_text_sensor(uint8_t field, text_sensor::TextSensor *s) { add_(field, TEXT, s); }
+  void add_group_sensor(uint8_t group, text_sensor::TextSensor *s);
+  // address = source address of the FD 05 AA frame (0B Aqua, 0C Comfort, ...)
+  void add_version_sensor(uint8_t address, text_sensor::TextSensor *s) {
+    bindings_.push_back(Binding{s, 0, 0, address, 0, FW_VERSION, false});
+  }
+  // channel = display sync byte (0F)
+  void add_display_sensor(uint8_t channel, text_sensor::TextSensor *s) {
+    bindings_.push_back(Binding{s, 0, 0, channel, 0, DISPLAY_TEXT, false});
+  }
+
+  void on_frame(const std::vector<uint8_t> &frame, bool fault_as_nan);
+  void on_version(uint8_t address, uint8_t major, uint8_t minor, uint8_t patch);
+  void on_display(uint8_t channel, const uint8_t *text, size_t len);
+  size_t size() const { return bindings_.size(); }
+
+ protected:
+  enum Kind : uint8_t { NUMBER, TEXT, GROUP, FW_VERSION, DISPLAY_TEXT };
+  struct Binding {
+    void *target;
+    int32_t last;      // last raw value; DISPLAY_TEXT: millis() of the last text change
+    uint32_t last_ms;  // millis() of the last publish
+    uint8_t frame;     // index into FRAMES; FW_VERSION: address, DISPLAY_TEXT: channel
+    uint8_t index;     // field index in that frame's table, group number for GROUP
+    uint8_t kind;
+    bool has_last;
+  };
+  void add_(uint8_t field, uint8_t kind, void *target);
+  std::vector<Binding> bindings_;
+  // The Aqua II (24) also sends an Aqua status frame (FC 1F 0B 01) with a
+  // binary instead of BCD clock. Set once any frame from 24 was seen.
+  bool aqua_ii_seen_{false};
+  std::string display_logged_;  // last display text logged at INFO
+};
+
+}  // namespace systa_reader
+}  // namespace esphome
