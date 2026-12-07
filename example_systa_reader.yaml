@@ -30,7 +30,7 @@ uart:
 systa_reader:                             # can be multiple systa_reader but only one per uart.
   - id: systa_bus_01
     uart_id: uart_bus
-    systa_device: [compact]  # devices still decoded per device; not needed for aqua and aqua_ii
+    systa_device: [compact]  # devices still decoded per device; not needed for aqua, aqua_ii, comfort
     log_invalid: true                     # logs invalid frames for debugging purpose
     sensor_fault_as_nan: false  # true: publish missing/broken temp sensors as NaN
 
@@ -144,6 +144,103 @@ sensor:
   # - platform: systa_reader
   #   kind: aqua_ii_power           # scale not confirmed
   #   name: "Aqua II collector power"
+  # Aqua II error code: only in the Aqua-compatible frame the Aqua II also
+  # sends (FC 1F 0B 01); always 0 in all logs so far, so not confirmed. Its
+  # other fields are duplicates or empty on an Aqua II, and the Aqua state
+  # texts do not match the Aqua II states.
+  # - platform: systa_reader
+  #   kind: aqua_error_code         # number, text: aqua_error_code_text
+  #   name: "Aqua II error code"
+
+  # ---------- Comfort (SystaComfort, SystaComfort II; boiler values incl. Pelletti, Modula) ----------
+  - platform: systa_reader
+    kind: comfort_ta              # °C
+    name: "Comfort TA (outside)"
+  - platform: systa_reader
+    kind: comfort_two             # °C
+    name: "Comfort TWO (hot water)"
+  - platform: systa_reader
+    kind: comfort_fatv            # °C
+    name: "Comfort boiler flow"
+  - platform: systa_reader
+    kind: comfort_fatr            # °C
+    name: "Comfort boiler return"
+  - platform: systa_reader
+    kind: comfort_ti              # °C
+    name: "Comfort TI (room HC1)"
+  - platform: systa_reader
+    kind: comfort_tv              # °C
+    name: "Comfort TV (flow HC1)"
+  - platform: systa_reader
+    kind: comfort_tr              # °C
+    name: "Comfort TR (return HC1)"
+  - platform: systa_reader
+    kind: comfort_tpo             # °C
+    name: "Comfort TPO (buffer top)"
+  - platform: systa_reader
+    kind: comfort_tpu             # °C
+    name: "Comfort TPU (buffer bottom)"
+  - platform: systa_reader
+    kind: comfort_tzr             # °C
+    name: "Comfort TZR (circulation)"
+  - platform: systa_reader
+    kind: comfort_ti_set          # °C
+    name: "Comfort room setpoint HC1"
+  - platform: systa_reader
+    kind: comfort_tv_set          # °C
+    name: "Comfort flow setpoint HC1"
+  - platform: systa_reader
+    kind: comfort_tw_set          # °C
+    name: "Comfort hot water setpoint"
+  - platform: systa_reader
+    kind: comfort_pump_phk1       # %
+    name: "Comfort pump HC1"
+  - platform: systa_reader
+    kind: comfort_pump_pk         # %
+    name: "Comfort boiler pump"
+  - platform: systa_reader
+    kind: comfort_boiler_hours    # h
+    name: "Comfort boiler hours"
+  - platform: systa_reader
+    kind: comfort_boiler_starts
+    name: "Comfort boiler starts"
+  # Comfort optional (heating circuit 2, buffer setpoint, codes):
+  # - platform: systa_reader
+  #   kind: comfort_ti2           # °C
+  #   name: "Comfort TI2 (room HC2)"
+  # - platform: systa_reader
+  #   kind: comfort_tv2           # °C
+  #   name: "Comfort TV2 (flow HC2)"
+  # - platform: systa_reader
+  #   kind: comfort_tr2           # °C
+  #   name: "Comfort TR2 (return HC2)"
+  # - platform: systa_reader
+  #   kind: comfort_ti2_set       # °C
+  #   name: "Comfort room setpoint HC2"
+  # - platform: systa_reader
+  #   kind: comfort_tv2_set       # °C
+  #   name: "Comfort flow setpoint HC2"
+  # - platform: systa_reader
+  #   kind: comfort_tp_set        # °C
+  #   name: "Comfort buffer setpoint"
+  # - platform: systa_reader
+  #   kind: comfort_pump_phk2     # %
+  #   name: "Comfort pump HC2"
+  # - platform: systa_reader
+  #   kind: comfort_mode_hc1      # number, text: comfort_mode_hc1_text
+  #   name: "Comfort mode HC1 code"
+  # - platform: systa_reader
+  #   kind: comfort_level_hc1     # number, text: comfort_level_hc1_text
+  #   name: "Comfort level HC1 code"
+  # - platform: systa_reader
+  #   kind: comfort_boiler_error  # number, text: comfort_boiler_error_text
+  #   name: "Comfort boiler error code"
+  # - platform: systa_reader
+  #   kind: comfort_sensor_error
+  #   name: "Comfort sensor error code"
+  # - platform: systa_reader
+  #   kind: comfort_outputs       # bit field, bits as binary_sensor
+  #   name: "Comfort outputs"
 
   # COPMACT sensors
   - platform: systa_reader
@@ -206,6 +303,7 @@ sensor:
     kind: compact_status_code
     name: "COMPACT Status Code"
     accuracy_decimals: 0
+    state_class: measurement     # shown as 0, not 0.0
 
 text_sensor:
   # ---------- Aqua ----------
@@ -250,12 +348,96 @@ text_sensor:
     kind: aqua_ii_fw_version
     name: "Aqua II firmware"
     entity_category: diagnostic
+  # Aqua II optional (see aqua_error_code above):
+  # - platform: systa_reader
+  #   mode: field
+  #   kind: aqua_error_code_text
+  #   name: "Aqua II error"
+
+  # ---------- Comfort ----------
+  - platform: systa_reader
+    mode: field
+    kind: comfort_timestamp     # DD.MM hh:mm
+    name: "Comfort clock"
+  - platform: systa_reader
+    mode: field
+    kind: comfort_display_text  # channel 0F or 11, at most one update per 5 min
+    name: "Comfort display"
+  - platform: systa_reader
+    mode: field
+    kind: comfort_boiler_error_text
+    name: "Comfort boiler error"
+  - platform: systa_reader
+    mode: field
+    kind: comfort_mode_hc1_text
+    name: "Comfort mode HC1"
+  - platform: systa_reader
+    mode: field
+    kind: comfort_fw_version
+    name: "Comfort firmware"
+    entity_category: diagnostic
+  # Comfort optional:
+  # - platform: systa_reader
+  #   mode: field
+  #   kind: comfort_level_hc1_text
+  #   name: "Comfort level HC1"
+  # - platform: systa_reader
+  #   mode: field
+  #   kind: comfort_mode_hc2_text
+  #   name: "Comfort mode HC2"
+  # - platform: systa_reader
+  #   mode: field
+  #   kind: comfort_level_hc2_text
+  #   name: "Comfort level HC2"
 
   # COMPACT text sensors:
   - platform: systa_reader
     mode: field
     kind: compact_timestamp
     name: "Compact Zeitstempel"
+
+binary_sensor:
+  # ---------- Comfort outputs (bits of comfort_outputs) ----------
+  - platform: systa_reader
+    kind: comfort_outputs_phk
+    name: "Comfort pump HC1 on"
+  - platform: systa_reader
+    kind: comfort_outputs_pk
+    name: "Comfort boiler pump on"
+  - platform: systa_reader
+    kind: comfort_outputs_b1
+    name: "Comfort burner contact B1"
+  # Comfort optional:
+  # - platform: systa_reader
+  #   kind: comfort_outputs_phk2
+  #   name: "Comfort pump HC2 on"
+  # - platform: systa_reader
+  #   kind: comfort_outputs_m1_open
+  #   name: "Comfort mixer 1 opening"
+  # - platform: systa_reader
+  #   kind: comfort_outputs_m1_close
+  #   name: "Comfort mixer 1 closing"
+  # - platform: systa_reader
+  #   kind: comfort_outputs_m2_open
+  #   name: "Comfort mixer 2 opening"
+  # - platform: systa_reader
+  #   kind: comfort_outputs_m2_close
+  #   name: "Comfort mixer 2 closing"
+  # - platform: systa_reader
+  #   kind: comfort_outputs_ulv
+  #   name: "Comfort diverter valve ULV"
+  # - platform: systa_reader
+  #   kind: comfort_outputs_pzi
+  #   name: "Comfort circulation pump PZI"
+  # - platform: systa_reader
+  #   kind: comfort_outputs_button
+  #   name: "Comfort button"
+  # - platform: systa_reader
+  #   kind: comfort_outputs_lon
+  #   name: "Comfort boiler via LON"
+  # - platform: systa_reader
+  #   kind: comfort_outputs_ot
+  #   name: "Comfort boiler via OpenTherm"
 
 button:
   - platform: restart
