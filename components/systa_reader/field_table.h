@@ -31,6 +31,7 @@ enum FieldFlag : uint8_t {
   F_ENUM = 0x04,   // value has a text table (enum_id)
   F_CLOCK = 0x08,  // member of a clock group
   F_ASSUMED = 0x10,  // meaning or scale not confirmed
+  F_HEX = 0x20,      // code shown as hex (log line, text of unknown values)
 };
 
 static constexpr uint8_t NO_ENUM = 0xFF;

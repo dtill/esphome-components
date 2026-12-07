@@ -19,11 +19,8 @@ _FILTER_ONE = cv.one_of("all", "aqua", "aqua_ii", "modula", "espresso", "express
 FILTER = cv.Any(_FILTER_ONE, cv.All(cv.ensure_list(_FILTER_ONE), cv.Length(min=1)))
 
 FIELD_KIND = cv.one_of(
-    "modula_timestamp",
-    "espresso_timestamp",
     "expresso_ii_timestamp", "expresso_ii_fw_version",
-    "palletti_ii_timestamp", "palletti_ii_display_text",
-    "compact_timestamp", "comfort_boiler_err", "comfort_fw_version", "comfort_display_text",
+    "compact_timestamp",
     # table-driven kinds (generated from the .ksy) and their old names
     *[k for k, v in KINDS.items() if v["platform"] == "text_sensor"],
     *[a for a, k in ALIASES.items() if KINDS[k]["platform"] == "text_sensor"],
@@ -31,8 +28,11 @@ FIELD_KIND = cv.one_of(
 )
 
 
-# display channel per kinds.yaml source
-_DISPLAY_CHANNEL = {"display_0f": 0x0F}
+# display channels per kinds.yaml source
+_DISPLAY_CHANNELS = {"display_0f": [0x0F], "display_comfort": [0x0F, 0x11]}
+
+# raw sink filter -> FC source address
+_SOURCE = {"aqua": 0x0B, "aqua_ii": 0x24, "comfort": 0x0C, "palletti_ii": 0x0C, "espresso": 0x0C, "modula": 0x0C}
 
 
 def _table_kind(k):
@@ -67,10 +67,8 @@ async def to_code(config):
 
     if config[CONF_MODE] == "raw":
         f = config[CONF_FILTER]
-        if f == "aqua":
-            cg.add(parent.add_sink_source(0x0B, var))
-        elif f == "aqua_ii":
-            cg.add(parent.add_sink_source(0x24, var))
+        if f in _SOURCE:
+            cg.add(parent.add_sink_source(_SOURCE[f], var))
         elif f == "expresso_ii":
             cg.add(parent.add_sink_expresso_ii(var))
         elif f == "all":
@@ -88,26 +86,13 @@ async def to_code(config):
             cg.add(parent.add_field_text_sensor(v["field_num"], var))
         elif v and v.get("special") == "version":
             cg.add(parent.add_version_text_sensor(v["address"], var))
-        elif v and v.get("special") in _DISPLAY_CHANNEL:
-            cg.add(parent.add_display_text_sensor(_DISPLAY_CHANNEL[v["special"]], var))
-        elif k == "modula_timestamp":
-            cg.add(parent.set_modula_timestamp_text_sensor(var))
-        elif k == "espresso_timestamp":
-            cg.add(parent.set_espresso_timestamp_text_sensor(var))
+        elif v and v.get("special") in _DISPLAY_CHANNELS:
+            for channel in _DISPLAY_CHANNELS[v["special"]]:
+                cg.add(parent.add_display_text_sensor(channel, var))
         elif k == "expresso_ii_timestamp":
             cg.add(parent.set_expresso_ii_timestamp_text_sensor(var))
         elif k == "expresso_ii_fw_version":
             cg.add(parent.set_expresso_ii_fw_version_text_sensor(var))
-        elif k == "palletti_ii_timestamp":
-            cg.add(parent.set_palletti_ii_timestamp_text_sensor(var))
-        elif k == "palletti_ii_display_text":
-            cg.add(parent.set_palletti_ii_display_text_sensor(var))
         elif k == "compact_timestamp":
             cg.add(parent.set_compact_timestamp_text_sensor(var))
-        elif k == "comfort_boiler_err":
-            cg.add(parent.set_comfort_boiler_err_text_sensor(var))
-        elif k == "comfort_fw_version":
-            cg.add(parent.set_comfort_fw_version_text_sensor(var))
-        elif k == "comfort_display_text":
-            cg.add(parent.set_comfort_display_text_sensor(var))
 

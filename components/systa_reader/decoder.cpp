@@ -2,6 +2,7 @@
 
 #include <cmath>
 #include <algorithm>
+#include <cctype>
 #include <cstdio>
 #include <string>
 
@@ -43,8 +44,8 @@ static bool temp_fault(const Field &f, int32_t raw) {
 
 static bool due(uint32_t now, uint32_t last_ms) { return now - last_ms >= TableDecoder::REPUBLISH_MS; }
 
-void TableDecoder::add_(uint8_t field, uint8_t kind, void *target) {
-  Binding b{target, 0, 0, 0, 0, kind, false};
+void TableDecoder::add_(uint8_t field, uint8_t kind, void *target, uint8_t bit) {
+  Binding b{target, 0, 0, 0, 0, kind, false, bit};
   if (!find_field(field, &b.frame, &b.index)) {
     ESP_LOGE(TAG, "field %u not in any table", field);
     return;
@@ -57,7 +58,7 @@ void TableDecoder::add_group_sensor(uint8_t group, text_sensor::TextSensor *s) {
     return;
   ClockGroup g;
   memcpy_P(&g, &GROUPS[group], sizeof(ClockGroup));
-  Binding b{s, 0, 0, 0, group, GROUP, false};
+  Binding b{s, 0, 0, 0, group, GROUP, false, 0};
   uint8_t index;
   if (!find_field(g.members[0], &b.frame, &index)) {
     ESP_LOGE(TAG, "group %u not in any table", group);
@@ -112,7 +113,9 @@ static void log_frame(const std::vector<uint8_t> &frame, const FrameDef &d, bool
     strncpy_P(label, f.label, sizeof(label) - 1);
     label[sizeof(label) - 1] = '\0';
     const int32_t raw = read_field(frame, f, binary_clock);
-    if (f.scale == 1.0f)
+    if (f.flags & F_HEX)
+      advance(snprintf(line + n, room(), " %s=%0*lX", label, (int) field_size(f.type) * 2, (unsigned long) raw));
+    else if (f.scale == 1.0f)
       advance(snprintf(line + n, room(), " %s=%ld", label, (long) raw));
     else
       advance(snprintf(line + n, room(), " %s=%.1f", label, raw * f.scale));
@@ -178,7 +181,9 @@ void TableDecoder::on_frame(const std::vector<uint8_t> &frame, bool fault_as_nan
     Field f = load_field(d.fields, b.index);
     if (frame.size() < f.min_total)
       continue;
-    const int32_t raw = read(f);
+    int32_t raw = read(f);
+    if (b.kind == BIT)
+      raw = (raw >> b.bit) & 1;
     if (b.has_last && raw == b.last && !due(now, b.last_ms))
       continue;
     b.last = raw;
@@ -186,10 +191,19 @@ void TableDecoder::on_frame(const std::vector<uint8_t> &frame, bool fault_as_nan
     b.last_ms = now;
     published = true;
 
+    if (b.kind == BIT) {
+      static_cast<binary_sensor::BinarySensor *>(b.target)->publish_state(raw != 0);
+      continue;
+    }
+
     if (b.kind == TEXT) {
       char text[64];
-      if (!enum_text(ENUMS, f.enum_id, (uint16_t) raw, text, sizeof(text)))
+      if (enum_text(ENUMS, f.enum_id, (uint16_t) raw, text, sizeof(text))) {
+      } else if (f.flags & F_HEX) {
+        snprintf(text, sizeof(text), "0x%0*lX", (int) field_size(f.type) * 2, (unsigned long) raw);
+      } else {
         snprintf(text, sizeof(text), "Unknown (%d)", (int) raw);
+      }
       static_cast<text_sensor::TextSensor *>(b.target)->publish_state(text);
       continue;
     }
@@ -243,6 +257,8 @@ void TableDecoder::on_version(uint8_t address, uint8_t major, uint8_t minor, uin
 // Display text is ISO-8859-1; converted to UTF-8, control characters
 // (custom LCD glyphs) become '.'. The sensor gets both lines as one string
 // (as before); a change is logged at INFO as two lines like on the display.
+// The Comfort blinks the colon of its clock ("23:05" / "23 05"); line 1 is
+// normalized to the colon so the blinking is not a change.
 static void latin1_to_utf8(const uint8_t *data, size_t len, std::string &out) {
   for (size_t i = 0; i < len; i++) {
     const uint8_t c = data[i];
@@ -262,10 +278,18 @@ void TableDecoder::on_display(uint8_t channel, const uint8_t *data, size_t len) 
   std::string line1, line2;
   latin1_to_utf8(data, half, line1);
   latin1_to_utf8(data + half, len - half, line2);
+  for (size_t i = 2; i + 2 < line1.size(); i++) {
+    if (line1[i] == ' ' && isdigit((unsigned char) line1[i - 2]) && isdigit((unsigned char) line1[i - 1]) &&
+        isdigit((unsigned char) line1[i + 1]) && isdigit((unsigned char) line1[i + 2])) {
+      line1[i] = ':';
+      break;
+    }
+  }
   const std::string text = line1 + line2;
 
-  if (text != display_logged_) {
-    display_logged_ = text;
+  std::string &logged = display_logged_[channel == 0x11 ? 1 : 0];
+  if (text != logged) {
+    logged = text;
     auto trimmed = [](std::string l) {
       while (!l.empty() && l.back() == ' ')
         l.pop_back();

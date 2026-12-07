@@ -9,6 +9,7 @@
 #include <string>
 #include <vector>
 
+#include "esphome/components/binary_sensor/binary_sensor.h"
 #include "esphome/components/sensor/sensor.h"
 #include "esphome/components/text_sensor/text_sensor.h"
 
@@ -23,14 +24,15 @@ class TableDecoder {
 
   void add_sensor(uint8_t field, sensor::Sensor *s) { add_(field, NUMBER, s); }
   void add_text_sensor(uint8_t field, text_sensor::TextSensor *s) { add_(field, TEXT, s); }
+  void add_binary_sensor(uint8_t field, uint8_t bit, binary_sensor::BinarySensor *s) { add_(field, BIT, s, bit); }
   void add_group_sensor(uint8_t group, text_sensor::TextSensor *s);
   // address = source address of the FD 05 AA frame (0B Aqua, 0C Comfort, ...)
   void add_version_sensor(uint8_t address, text_sensor::TextSensor *s) {
-    bindings_.push_back(Binding{s, 0, 0, address, 0, FW_VERSION, false});
+    bindings_.push_back(Binding{s, 0, 0, address, 0, FW_VERSION, false, 0});
   }
-  // channel = display sync byte (0F)
+  // channel = display sync byte (0F, 11)
   void add_display_sensor(uint8_t channel, text_sensor::TextSensor *s) {
-    bindings_.push_back(Binding{s, 0, 0, channel, 0, DISPLAY_TEXT, false});
+    bindings_.push_back(Binding{s, 0, 0, channel, 0, DISPLAY_TEXT, false, 0});
   }
 
   void on_frame(const std::vector<uint8_t> &frame, bool fault_as_nan);
@@ -39,7 +41,7 @@ class TableDecoder {
   size_t size() const { return bindings_.size(); }
 
  protected:
-  enum Kind : uint8_t { NUMBER, TEXT, GROUP, FW_VERSION, DISPLAY_TEXT };
+  enum Kind : uint8_t { NUMBER, TEXT, BIT, GROUP, FW_VERSION, DISPLAY_TEXT };
   struct Binding {
     void *target;
     int32_t last;      // last raw value; DISPLAY_TEXT: millis() of the last text change
@@ -48,13 +50,14 @@ class TableDecoder {
     uint8_t index;     // field index in that frame's table, group number for GROUP
     uint8_t kind;
     bool has_last;
+    uint8_t bit;  // BIT: bit number in the field
   };
-  void add_(uint8_t field, uint8_t kind, void *target);
+  void add_(uint8_t field, uint8_t kind, void *target, uint8_t bit = 0);
   std::vector<Binding> bindings_;
   // The Aqua II (24) also sends an Aqua status frame (FC 1F 0B 01) with a
   // binary instead of BCD clock. Set once any frame from 24 was seen.
   bool aqua_ii_seen_{false};
-  std::string display_logged_;  // last display text logged at INFO
+  std::string display_logged_[2];  // last text logged at INFO, channel 0F / 11
 };
 
 }  // namespace systa_reader

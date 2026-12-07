@@ -11,11 +11,7 @@
 namespace esphome {
 namespace systa_reader {
 
-class ModulaDecoder;
-class EspressoDecoder;
-class Palletti2Decoder;
 class CompactDecoder;
-class ComfortDecoder;
 class Expresso2Decoder;
 
 class SystaReader : public uart::UARTDevice, public Component {
@@ -47,6 +43,9 @@ public:
   // table-driven fields (kinds.py: field_num / group_num)
   void add_field_sensor(uint8_t field, sensor::Sensor *s) { table_.add_sensor(field, s); }
   void add_field_text_sensor(uint8_t field, text_sensor::TextSensor *s) { table_.add_text_sensor(field, s); }
+  void add_field_binary_sensor(uint8_t field, uint8_t bit, binary_sensor::BinarySensor *s) {
+    table_.add_binary_sensor(field, bit, s);
+  }
   void add_group_text_sensor(uint8_t group, text_sensor::TextSensor *s) { table_.add_group_sensor(group, s); }
   void add_version_text_sensor(uint8_t address, text_sensor::TextSensor *s) { table_.add_version_sensor(address, s); }
   void add_display_text_sensor(uint8_t channel, text_sensor::TextSensor *s) { table_.add_display_sensor(channel, s); }
@@ -66,15 +65,9 @@ public:
   void add_sink_all(HexSink *s) { sinks_all_.push_back(s); }
   // FC frames with this source address (0B Aqua, ...), after the checksum check
   void add_sink_source(uint8_t address, HexSink *s) { sinks_source_.push_back({address, s}); }
-  void add_sink_palletti_ii(HexSink *s) { sinks_palletti_ii_.push_back(s); }
-  void add_sink_comfort(HexSink *s) { sinks_comfort_.push_back(s); }
   void add_sink_expresso_ii(HexSink *s) { sinks_expresso_ii_.push_back(s); }
 
-  friend class ModulaDecoder;
-  friend class EspressoDecoder;
-  friend class Palletti2Decoder;
   friend class CompactDecoder;
-  friend class ComfortDecoder;
   friend class Expresso2Decoder;
 
   // setters (werden von Subplatforms aufgerufen)
@@ -134,188 +127,6 @@ public:
   inline void pub_expresso_ii_timestamp(const std::string &s) { if (expresso_ii_timestamp_) expresso_ii_timestamp_->publish_state(s);}
   inline void pub_expresso_ii_fw_version(const std::string &s) { if (expresso_ii_fw_version_) expresso_ii_fw_version_->publish_state(s);}
 
-  // MODULA setters
-  void set_modula_ta_sensor(sensor::Sensor *s) { modula_ta_ = s; }
-  void set_modula_two_sensor(sensor::Sensor *s) { modula_two_ = s; }
-  void set_modula_tbv_sensor(sensor::Sensor *s) { modula_tbv_ = s; }
-  void set_modula_tbr_sensor(sensor::Sensor *s) { modula_tbr_ = s; }
-  void set_modula_tv_sensor(sensor::Sensor *s) { modula_tv_ = s; }
-  void set_modula_tv2_sensor(sensor::Sensor *s) { modula_tv2_ = s; }
-  void set_modula_tr_sensor(sensor::Sensor *s) { modula_tr_ = s; }
-  void set_modula_tr2_sensor(sensor::Sensor *s) { modula_tr2_ = s; }
-  void set_modula_tpo_sensor(sensor::Sensor *s) { modula_tpo_ = s; }
-  void set_modula_tpu_sensor(sensor::Sensor *s) { modula_tpu_ = s; }
-  void set_modula_tzr_sensor(sensor::Sensor *s) { modula_tzr_ = s; }
-  void set_modula_timestamp_text_sensor(text_sensor::TextSensor *t) {modula_timestamp_ = t;}
-  // MODULA publish helpers
-  inline void pub_modula_ta(float v) { if (modula_ta_) modula_ta_->publish_state(v);}
-  inline void pub_modula_two(float v) { if (modula_two_) modula_two_->publish_state(v);}
-  inline void pub_modula_tbv(float v) { if (modula_tbv_) modula_tbv_->publish_state(v);}
-  inline void pub_modula_tbr(float v) { if (modula_tbr_) modula_tbr_->publish_state(v);}
-  inline void pub_modula_tv(float v) { if (modula_tv_) modula_tv_->publish_state(v);}
-  inline void pub_modula_tv2(float v) { if (modula_tv2_) modula_tv2_->publish_state(v);}
-  inline void pub_modula_tr(float v) { if (modula_tr_) modula_tr_->publish_state(v);}
-  inline void pub_modula_tr2(float v) { if (modula_tr2_) modula_tr2_->publish_state(v);}
-  inline void pub_modula_tpo(float v) { if (modula_tpo_) modula_tpo_->publish_state(v);}
-  inline void pub_modula_tpu(float v) { if (modula_tpu_) modula_tpu_->publish_state(v);}
-  inline void pub_modula_tzr(float v) { if (modula_tzr_) modula_tzr_->publish_state(v);}
-  inline void pub_modula_timestamp(const std::string &s) { if (modula_timestamp_) modula_timestamp_->publish_state(s);}
-
-  // ESPRESSO Setter
-  void set_espresso_ta_sensor(sensor::Sensor *s) { espresso_ta_ = s; }
-  void set_espresso_two_sensor(sensor::Sensor *s) { espresso_two_ = s; }
-  void set_espresso_fa_tv_sensor(sensor::Sensor *s) { espresso_fa_tv_ = s; }
-  void set_espresso_fa_tr_sensor(sensor::Sensor *s) { espresso_fa_tr_ = s; }
-  void set_espresso_hk1_ti_sensor(sensor::Sensor *s) { espresso_hk1_ti_ = s; }
-  void set_espresso_hk2_ti2_sensor(sensor::Sensor *s) { espresso_hk2_ti2_ = s; }
-  void set_espresso_hk1_tv_sensor(sensor::Sensor *s) { espresso_hk1_tv_ = s; }
-  void set_espresso_hk2_tv2_sensor(sensor::Sensor *s) { espresso_hk2_tv2_ = s; }
-  void set_espresso_hk1_tr_sensor(sensor::Sensor *s) { espresso_hk1_tr_ = s; }
-  void set_espresso_hk2_tr2_sensor(sensor::Sensor *s) { espresso_hk2_tr2_ = s; }
-  void set_espresso_tpo_sensor(sensor::Sensor *s) { espresso_tpo_ = s; }
-  void set_espresso_tpu_sensor(sensor::Sensor *s) { espresso_tpu_ = s; }
-  void set_espresso_tzr_sensor(sensor::Sensor *s) { espresso_tzr_ = s; }
-  void set_espresso_pk_sensor(sensor::Sensor *s) { espresso_pk_ = s; }
-  void set_espresso_hk1_phk_sensor(sensor::Sensor *s) { espresso_hk1_phk_ = s; }
-  void set_espresso_hk2_phk2_sensor(sensor::Sensor *s) { espresso_hk2_phk2_ = s;}
-  void set_espresso_timestamp_text_sensor(text_sensor::TextSensor *t) { espresso_timestamp_ = t;}
-  // ESPRESSO: private Publisher
-  inline void pub_espresso_ta(float v) { if (espresso_ta_) espresso_ta_->publish_state(v);}
-  inline void pub_espresso_two(float v) { if (espresso_two_) espresso_two_->publish_state(v);}
-  inline void pub_espresso_fa_tv(float v) { if (espresso_fa_tv_) espresso_fa_tv_->publish_state(v);}
-  inline void pub_espresso_fa_tr(float v) { if (espresso_fa_tr_) espresso_fa_tr_->publish_state(v);}
-  inline void pub_espresso_hk1_ti(float v) { if (espresso_hk1_ti_) espresso_hk1_ti_->publish_state(v);}
-  inline void pub_espresso_hk2_ti2(float v) { if (espresso_hk2_ti2_) espresso_hk2_ti2_->publish_state(v);}
-  inline void pub_espresso_hk1_tv(float v) { if (espresso_hk1_tv_) espresso_hk1_tv_->publish_state(v);}
-  inline void pub_espresso_hk2_tv2(float v) { if (espresso_hk2_tv2_) espresso_hk2_tv2_->publish_state(v);}
-  inline void pub_espresso_hk1_tr(float v) { if (espresso_hk1_tr_) espresso_hk1_tr_->publish_state(v);}
-  inline void pub_espresso_hk2_tr2(float v) { if (espresso_hk2_tr2_) espresso_hk2_tr2_->publish_state(v);}
-  inline void pub_espresso_tpo(float v) { if (espresso_tpo_) espresso_tpo_->publish_state(v);}
-  inline void pub_espresso_tpu(float v) { if (espresso_tpu_) espresso_tpu_->publish_state(v);}
-  inline void pub_espresso_tzr(float v) { if (espresso_tzr_) espresso_tzr_->publish_state(v);}
-  inline void pub_espresso_pk(float v) { if (espresso_pk_) espresso_pk_->publish_state(v);}
-  inline void pub_espresso_hk1_phk(float v) { if (espresso_hk1_phk_) espresso_hk1_phk_->publish_state(v);}
-  inline void pub_espresso_hk2_phk2(float v) { if (espresso_hk2_phk2_) espresso_hk2_phk2_->publish_state(v);}
-  inline void pub_espresso_timestamp(const std::string &s) { if (espresso_timestamp_) espresso_timestamp_->publish_state(s);}
-
-  // PALLETTI_II Setter
-  // Bedienteil-Display
-  void set_palletti_ii_display_text_sensor(text_sensor::TextSensor *t) { palletti_ii_display_text_ = t;
-  }
-  inline void pub_palletti_ii_display_text(const std::string &s) {
-    if (palletti_ii_display_text_)
-      palletti_ii_display_text_->publish_state(s);
-  }
-
-  void set_palletti_ii_ta_sensor(sensor::Sensor *s) { palletti_ii_ta_ = s; }
-  void set_palletti_ii_two_sensor(sensor::Sensor *s) { palletti_ii_two_ = s; }
-  void set_palletti_ii_fa_tv_sensor(sensor::Sensor *s) {
-    palletti_ii_fa_tv_ = s;
-  }
-  void set_palletti_ii_fa_tr_sensor(sensor::Sensor *s) {
-    palletti_ii_fa_tr_ = s;
-  }
-  void set_palletti_ii_hk1_ti_sensor(sensor::Sensor *s) {
-    palletti_ii_hk1_ti_ = s;
-  }
-  void set_palletti_ii_hk2_ti2_sensor(sensor::Sensor *s) {
-    palletti_ii_hk2_ti2_ = s;
-  }
-  void set_palletti_ii_hk1_tv_sensor(sensor::Sensor *s) {
-    palletti_ii_hk1_tv_ = s;
-  }
-  void set_palletti_ii_hk2_tv2_sensor(sensor::Sensor *s) {
-    palletti_ii_hk2_tv2_ = s;
-  }
-  void set_palletti_ii_hk1_tr_sensor(sensor::Sensor *s) {
-    palletti_ii_hk1_tr_ = s;
-  }
-  void set_palletti_ii_hk2_tr2_sensor(sensor::Sensor *s) {
-    palletti_ii_hk2_tr2_ = s;
-  }
-  void set_palletti_ii_tpo_sensor(sensor::Sensor *s) { palletti_ii_tpo_ = s; }
-  void set_palletti_ii_tpu_sensor(sensor::Sensor *s) { palletti_ii_tpu_ = s; }
-  void set_palletti_ii_tzr_sensor(sensor::Sensor *s) { palletti_ii_tzr_ = s; }
-  void set_palletti_ii_pk_sensor(sensor::Sensor *s) { palletti_ii_pk_ = s; }
-  void set_palletti_ii_hk1_phk_sensor(sensor::Sensor *s) {
-    palletti_ii_hk1_phk_ = s;
-  }
-  void set_palletti_ii_hk2_phk2_sensor(sensor::Sensor *s) {
-    palletti_ii_hk2_phk2_ = s;
-  }
-  void set_palletti_ii_timestamp_text_sensor(text_sensor::TextSensor *t) {
-    palletti_ii_timestamp_ = t;
-  }
-  // PALLETTI-II: private Publisher
-  inline void pub_palletti_ii_ta(float v) {
-    if (palletti_ii_ta_)
-      palletti_ii_ta_->publish_state(v);
-  }
-  inline void pub_palletti_ii_two(float v) {
-    if (palletti_ii_two_)
-      palletti_ii_two_->publish_state(v);
-  }
-  inline void pub_palletti_ii_fa_tv(float v) {
-    if (palletti_ii_fa_tv_)
-      palletti_ii_fa_tv_->publish_state(v);
-  }
-  inline void pub_palletti_ii_fa_tr(float v) {
-    if (palletti_ii_fa_tr_)
-      palletti_ii_fa_tr_->publish_state(v);
-  }
-  inline void pub_palletti_ii_hk1_ti(float v) {
-    if (palletti_ii_hk1_ti_)
-      palletti_ii_hk1_ti_->publish_state(v);
-  }
-  inline void pub_palletti_ii_hk2_ti2(float v) {
-    if (palletti_ii_hk2_ti2_)
-      palletti_ii_hk2_ti2_->publish_state(v);
-  }
-  inline void pub_palletti_ii_hk1_tv(float v) {
-    if (palletti_ii_hk1_tv_)
-      palletti_ii_hk1_tv_->publish_state(v);
-  }
-  inline void pub_palletti_ii_hk2_tv2(float v) {
-    if (palletti_ii_hk2_tv2_)
-      palletti_ii_hk2_tv2_->publish_state(v);
-  }
-  inline void pub_palletti_ii_hk1_tr(float v) {
-    if (palletti_ii_hk1_tr_)
-      palletti_ii_hk1_tr_->publish_state(v);
-  }
-  inline void pub_palletti_ii_hk2_tr2(float v) {
-    if (palletti_ii_hk2_tr2_)
-      palletti_ii_hk2_tr2_->publish_state(v);
-  }
-  inline void pub_palletti_ii_tpo(float v) {
-    if (palletti_ii_tpo_)
-      palletti_ii_tpo_->publish_state(v);
-  }
-  inline void pub_palletti_ii_tpu(float v) {
-    if (palletti_ii_tpu_)
-      palletti_ii_tpu_->publish_state(v);
-  }
-  inline void pub_palletti_ii_tzr(float v) {
-    if (palletti_ii_tzr_)
-      palletti_ii_tzr_->publish_state(v);
-  }
-  inline void pub_palletti_ii_pk(float v) {
-    if (palletti_ii_pk_)
-      palletti_ii_pk_->publish_state(v);
-  }
-  inline void pub_palletti_ii_hk1_phk(float v) {
-    if (palletti_ii_hk1_phk_)
-      palletti_ii_hk1_phk_->publish_state(v);
-  }
-  inline void pub_palletti_ii_hk2_phk2(float v) {
-    if (palletti_ii_hk2_phk2_)
-      palletti_ii_hk2_phk2_->publish_state(v);
-  }
-  inline void pub_palletti_ii_timestamp(const std::string &s) {
-    if (palletti_ii_timestamp_)
-      palletti_ii_timestamp_->publish_state(s);
-  }
-
   // COMPACT Setter
   void set_compact_ta_sensor(sensor::Sensor *s) { compact_ta_ = s; }
   void set_compact_two_sensor(sensor::Sensor *s) { compact_two_ = s; }
@@ -370,78 +181,6 @@ public:
       compact_timestamp_->publish_state(s);
   }
 
-  // COMFORT Setter
-  void set_comfort_ti_s_sensor(sensor::Sensor *s) { comfort_ti_s_ = s; }
-  void set_comfort_ti2_s_sensor(sensor::Sensor *s) { comfort_ti2_s_ = s; }
-  void set_comfort_tv_s_sensor(sensor::Sensor *s) { comfort_tv_s_ = s; }
-  void set_comfort_tv2_s_sensor(sensor::Sensor *s) { comfort_tv2_s_ = s; }
-  void set_comfort_tw_s_sensor(sensor::Sensor *s) { comfort_tw_s_ = s; }
-  void set_comfort_tp_s_sensor(sensor::Sensor *s) { comfort_tp_s_ = s; }
-  void set_comfort_bst_sensor(sensor::Sensor *s) { comfort_bst_ = s; }
-  void set_comfort_kst_sensor(sensor::Sensor *s) { comfort_kst_ = s; }
-  void set_comfort_sens_sensor(sensor::Sensor *s) { comfort_sens_ = s; }
-  void set_comfort_ba1_sensor(sensor::Sensor *s) { comfort_ba1_ = s; }
-  void set_comfort_niv1_sensor(sensor::Sensor *s) { comfort_niv1_ = s; }
-  void set_comfort_ba2_sensor(sensor::Sensor *s) { comfort_ba2_ = s; }
-  void set_comfort_niv2_sensor(sensor::Sensor *s) { comfort_niv2_ = s; }
-  void set_comfort_phk1_sensor(sensor::Sensor *s) { comfort_phk1_ = s; }
-  void set_comfort_phk2_sensor(sensor::Sensor *s) { comfort_phk2_ = s; }
-  void set_comfort_pkes_sensor(sensor::Sensor *s) { comfort_pkes_ = s; }
-  void set_comfort_boiler_err_text_sensor(text_sensor::TextSensor *t) { comfort_boiler_err_text_sensor_ = t;}
-  void set_comfort_fw_version_text_sensor(text_sensor::TextSensor *t) { comfort_fw_version_ = t; }
-  void set_comfort_display_text_sensor(text_sensor::TextSensor *t) { comfort_display_text_ = t; }
-  inline void pub_comfort_display_text(const std::string &s) { if (comfort_display_text_) comfort_display_text_->publish_state(s); }
-  inline void pub_comfort_fw_version(const std::string &s) { if (comfort_fw_version_) comfort_fw_version_->publish_state(s); }
-
-  // COMFORT Status Bits
-  void set_comfort_stat_phk_binary_sensor(binary_sensor::BinarySensor *s) { comfort_stat_phk_ = s;}
-  void set_comfort_stat_phk2_binary_sensor(binary_sensor::BinarySensor *s) { comfort_stat_phk2_ = s;}
-  void set_comfort_stat_pk_binary_sensor(binary_sensor::BinarySensor *s) { comfort_stat_pk_ = s;}
-  void set_comfort_stat_m1_open_binary_sensor(binary_sensor::BinarySensor *s) { comfort_stat_m1_open_ = s;}
-  void set_comfort_stat_m1_close_binary_sensor(binary_sensor::BinarySensor *s) { comfort_stat_m1_close_ = s;}
-  void set_comfort_stat_m2_open_binary_sensor(binary_sensor::BinarySensor *s) { comfort_stat_m2_open_ = s;}
-  void set_comfort_stat_m2_close_binary_sensor(binary_sensor::BinarySensor *s) { comfort_stat_m2_close_ = s;}
-  void set_comfort_stat_ulv_binary_sensor(binary_sensor::BinarySensor *s) { comfort_stat_ulv_ = s;}
-  void set_comfort_stat_pzi_binary_sensor(binary_sensor::BinarySensor *s) { comfort_stat_pzi_ = s;}
-  void set_comfort_stat_b1_binary_sensor(binary_sensor::BinarySensor *s) { comfort_stat_b1_ = s;}
-  void set_comfort_stat_taster_binary_sensor(binary_sensor::BinarySensor *s) { comfort_stat_taster_ = s;}
-  void set_comfort_stat_lon_binary_sensor(binary_sensor::BinarySensor *s) { comfort_stat_lon_ = s;}
-  void set_comfort_stat_ot_binary_sensor(binary_sensor::BinarySensor *s) { comfort_stat_ot_ = s;}
-
-  // COMFORT: private Publisher
-  inline void pub_comfort_ti_s(float v) { if (comfort_ti_s_) comfort_ti_s_->publish_state(v);}
-  inline void pub_comfort_ti2_s(float v) { if (comfort_ti2_s_) comfort_ti2_s_->publish_state(v);}
-  inline void pub_comfort_tv_s(float v) { if (comfort_tv_s_) comfort_tv_s_->publish_state(v);}
-  inline void pub_comfort_tv2_s(float v) { if (comfort_tv2_s_) comfort_tv2_s_->publish_state(v);}
-  inline void pub_comfort_tw_s(float v) { if (comfort_tw_s_) comfort_tw_s_->publish_state(v);}
-  inline void pub_comfort_tp_s(float v) { if (comfort_tp_s_) comfort_tp_s_->publish_state(v);}
-  inline void pub_comfort_bst(int v) { if (comfort_bst_) comfort_bst_->publish_state(v);}
-  inline void pub_comfort_kst(int v) { if (comfort_kst_) comfort_kst_->publish_state(v);}
-  inline void pub_comfort_sens(int v) { if (comfort_sens_) comfort_sens_->publish_state(v);}
-  inline void pub_comfort_ba1(int v) { if (comfort_ba1_) comfort_ba1_->publish_state(v);}
-  inline void pub_comfort_niv1(int v) { if (comfort_niv1_) comfort_niv1_->publish_state(v);}
-  inline void pub_comfort_ba2(int v) { if (comfort_ba2_) comfort_ba2_->publish_state(v);}
-  inline void pub_comfort_niv2(int v) { if (comfort_niv2_) comfort_niv2_->publish_state(v);}
-  inline void pub_comfort_phk1(int v) { if (comfort_phk1_) comfort_phk1_->publish_state(v);}
-  inline void pub_comfort_phk2(int v) { if (comfort_phk2_) comfort_phk2_->publish_state(v);}
-  inline void pub_comfort_pkes(int v) { if (comfort_pkes_) comfort_pkes_->publish_state(v);}
-  inline void pub_comfort_boiler_err_text(const std::string &s) { if (comfort_boiler_err_text_sensor_) comfort_boiler_err_text_sensor_->publish_state(s);}
-
-  // COMFORT Status Bits Publishers
-  inline void pub_comfort_stat_phk(bool v) { if (comfort_stat_phk_) comfort_stat_phk_->publish_state(v);}
-  inline void pub_comfort_stat_phk2(bool v) { if (comfort_stat_phk2_) comfort_stat_phk2_->publish_state(v);}
-  inline void pub_comfort_stat_pk(bool v) { if (comfort_stat_pk_) comfort_stat_pk_->publish_state(v);}
-  inline void pub_comfort_stat_m1_open(bool v) { if (comfort_stat_m1_open_) comfort_stat_m1_open_->publish_state(v);}
-  inline void pub_comfort_stat_m1_close(bool v) { if (comfort_stat_m1_close_) comfort_stat_m1_close_->publish_state(v);}
-  inline void pub_comfort_stat_m2_open(bool v) { if (comfort_stat_m2_open_) comfort_stat_m2_open_->publish_state(v);}
-  inline void pub_comfort_stat_m2_close(bool v) { if (comfort_stat_m2_close_) comfort_stat_m2_close_->publish_state(v);}
-  inline void pub_comfort_stat_ulv(bool v) { if (comfort_stat_ulv_) comfort_stat_ulv_->publish_state(v);}
-  inline void pub_comfort_stat_pzi(bool v) { if (comfort_stat_pzi_) comfort_stat_pzi_->publish_state(v);}
-  inline void pub_comfort_stat_b1(bool v) { if (comfort_stat_b1_) comfort_stat_b1_->publish_state(v);}
-  inline void pub_comfort_stat_taster(bool v) { if (comfort_stat_taster_) comfort_stat_taster_->publish_state(v);}
-  inline void pub_comfort_stat_lon(bool v) { if (comfort_stat_lon_) comfort_stat_lon_->publish_state(v);}
-  inline void pub_comfort_stat_ot(bool v) { if (comfort_stat_ot_) comfort_stat_ot_->publish_state(v);}
-
   // General setters
   bool log_invalid() const { return log_invalid_; }
 
@@ -454,14 +193,6 @@ public:
   float temp_s16(const char *tag, const char *name, int16_t raw) const;
   void publish_hex_all(const std::string &hex) {
     for (auto *s : sinks_all_)
-      s->publish_frame_hex(hex);
-  }
-  void publish_hex_palletti_ii(const std::string &hex) {
-    for (auto *s : sinks_palletti_ii_)
-      s->publish_frame_hex(hex);
-  }
-  void publish_hex_comfort(const std::string &hex) {
-    for (auto *s : sinks_comfort_)
       s->publish_frame_hex(hex);
   }
   void publish_hex_expresso_ii(const std::string &hex) {
@@ -528,8 +259,6 @@ private:
     HexSink *sink;
   };
   std::vector<SourceSink> sinks_source_;
-  std::vector<HexSink *> sinks_palletti_ii_;
-  std::vector<HexSink *> sinks_comfort_;
   std::vector<HexSink *> sinks_expresso_ii_;
   bool log_invalid_{true};
   bool sensor_fault_as_nan_{false};
@@ -557,65 +286,6 @@ private:
   text_sensor::TextSensor *expresso_ii_fw_version_{nullptr};
 
   // decoder instances
-  ModulaDecoder *modula_{nullptr};
-  // MODULA sensor pointers
-  sensor::Sensor *modula_ta_{nullptr};
-  sensor::Sensor *modula_two_{nullptr};
-  sensor::Sensor *modula_tbv_{nullptr};
-  sensor::Sensor *modula_tbr_{nullptr};
-  sensor::Sensor *modula_tv_{nullptr};
-  sensor::Sensor *modula_tv2_{nullptr};
-  sensor::Sensor *modula_tr_{nullptr};
-  sensor::Sensor *modula_tr2_{nullptr};
-  sensor::Sensor *modula_tpo_{nullptr};
-  sensor::Sensor *modula_tpu_{nullptr};
-  sensor::Sensor *modula_tzr_{nullptr};
-  text_sensor::TextSensor *modula_timestamp_{nullptr};
-
-  // decoder instances
-  EspressoDecoder *espresso_{nullptr};
-  // ESPRESSO sensor pointers
-  sensor::Sensor *espresso_ta_{nullptr};
-  sensor::Sensor *espresso_two_{nullptr};
-  sensor::Sensor *espresso_fa_tv_{nullptr};
-  sensor::Sensor *espresso_fa_tr_{nullptr};
-  sensor::Sensor *espresso_hk1_ti_{nullptr};
-  sensor::Sensor *espresso_hk2_ti2_{nullptr};
-  sensor::Sensor *espresso_hk1_tv_{nullptr};
-  sensor::Sensor *espresso_hk2_tv2_{nullptr};
-  sensor::Sensor *espresso_hk1_tr_{nullptr};
-  sensor::Sensor *espresso_hk2_tr2_{nullptr};
-  sensor::Sensor *espresso_tpo_{nullptr};
-  sensor::Sensor *espresso_tpu_{nullptr};
-  sensor::Sensor *espresso_tzr_{nullptr};
-  sensor::Sensor *espresso_pk_{nullptr};
-  sensor::Sensor *espresso_hk1_phk_{nullptr};
-  sensor::Sensor *espresso_hk2_phk2_{nullptr};
-  text_sensor::TextSensor *espresso_timestamp_{nullptr};
-
-  // decoder instances
-  Palletti2Decoder *palletti_ii_{nullptr};
-  // PALLETTI-II sensor pointers
-  sensor::Sensor *palletti_ii_ta_{nullptr};
-  sensor::Sensor *palletti_ii_two_{nullptr};
-  sensor::Sensor *palletti_ii_fa_tv_{nullptr};
-  sensor::Sensor *palletti_ii_fa_tr_{nullptr};
-  sensor::Sensor *palletti_ii_hk1_ti_{nullptr};
-  sensor::Sensor *palletti_ii_hk2_ti2_{nullptr};
-  sensor::Sensor *palletti_ii_hk1_tv_{nullptr};
-  sensor::Sensor *palletti_ii_hk2_tv2_{nullptr};
-  sensor::Sensor *palletti_ii_hk1_tr_{nullptr};
-  sensor::Sensor *palletti_ii_hk2_tr2_{nullptr};
-  sensor::Sensor *palletti_ii_tpo_{nullptr};
-  sensor::Sensor *palletti_ii_tpu_{nullptr};
-  sensor::Sensor *palletti_ii_tzr_{nullptr};
-  sensor::Sensor *palletti_ii_pk_{nullptr};
-  sensor::Sensor *palletti_ii_hk1_phk_{nullptr};
-  sensor::Sensor *palletti_ii_hk2_phk2_{nullptr};
-  text_sensor::TextSensor *palletti_ii_timestamp_{nullptr};
-  text_sensor::TextSensor *palletti_ii_display_text_{nullptr};
-
-  // decoder instances
   CompactDecoder *compact_{nullptr};
   // COMPACT sensor pointers
   sensor::Sensor *compact_ta_{nullptr};
@@ -629,43 +299,6 @@ private:
   sensor::Sensor *compact_status_code_{nullptr};
   text_sensor::TextSensor *compact_timestamp_{nullptr};
 
-  // decoder instances
-  ComfortDecoder *comfort_{nullptr};
-  // COMFORT sensors
-  sensor::Sensor *comfort_ti_s_{nullptr};
-  sensor::Sensor *comfort_ti2_s_{nullptr};
-  sensor::Sensor *comfort_tv_s_{nullptr};
-  sensor::Sensor *comfort_tv2_s_{nullptr};
-  sensor::Sensor *comfort_tw_s_{nullptr};
-  sensor::Sensor *comfort_tp_s_{nullptr};
-  sensor::Sensor *comfort_bst_{nullptr};
-  sensor::Sensor *comfort_kst_{nullptr};
-  sensor::Sensor *comfort_sens_{nullptr};
-  sensor::Sensor *comfort_ba1_{nullptr};
-  sensor::Sensor *comfort_niv1_{nullptr};
-  sensor::Sensor *comfort_ba2_{nullptr};
-  sensor::Sensor *comfort_niv2_{nullptr};
-  sensor::Sensor *comfort_phk1_{nullptr};
-  sensor::Sensor *comfort_phk2_{nullptr};
-  sensor::Sensor *comfort_pkes_{nullptr};
-  text_sensor::TextSensor *comfort_boiler_err_text_sensor_{nullptr};
-  text_sensor::TextSensor *comfort_fw_version_{nullptr};
-  text_sensor::TextSensor *comfort_display_text_{nullptr};
-
-  // COMFORT status bit sensors
-  binary_sensor::BinarySensor *comfort_stat_phk_{nullptr};
-  binary_sensor::BinarySensor *comfort_stat_phk2_{nullptr};
-  binary_sensor::BinarySensor *comfort_stat_pk_{nullptr};
-  binary_sensor::BinarySensor *comfort_stat_m1_open_{nullptr};
-  binary_sensor::BinarySensor *comfort_stat_m1_close_{nullptr};
-  binary_sensor::BinarySensor *comfort_stat_m2_open_{nullptr};
-  binary_sensor::BinarySensor *comfort_stat_m2_close_{nullptr};
-  binary_sensor::BinarySensor *comfort_stat_ulv_{nullptr};
-  binary_sensor::BinarySensor *comfort_stat_pzi_{nullptr};
-  binary_sensor::BinarySensor *comfort_stat_b1_{nullptr};
-  binary_sensor::BinarySensor *comfort_stat_taster_{nullptr};
-  binary_sensor::BinarySensor *comfort_stat_lon_{nullptr};
-  binary_sensor::BinarySensor *comfort_stat_ot_{nullptr};
 };
 
 // concrete text sensor sink

@@ -1,11 +1,7 @@
 #include "systa_reader.h"
-#include "comfort.h"
 #include "compact.h"
 #include "esphome/core/log.h"
-#include "espresso.h"
 #include "expresso_ii.h"
-#include "modula.h"
-#include "palletti_ii.h"
 #include <cmath>
 
 namespace esphome {
@@ -14,16 +10,8 @@ namespace systa_reader {
 static const char *const TAG = "systa_reader";
 
 void SystaReader::setup() {
-  if ((enabled_mask_ & DEV_MODULA) && !modula_)
-    modula_ = new ModulaDecoder(*this);
-  if ((enabled_mask_ & DEV_ESPRESSO) && !espresso_)
-    espresso_ = new EspressoDecoder(*this);
-  if ((enabled_mask_ & DEV_PALLETTI_II) && !palletti_ii_)
-    palletti_ii_ = new Palletti2Decoder(*this);
   if ((enabled_mask_ & DEV_COMPACT) && !compact_)
     compact_ = new CompactDecoder(*this);
-  if ((enabled_mask_ & DEV_COMFORT) && !comfort_)
-    comfort_ = new ComfortDecoder(*this);
   if ((enabled_mask_ & DEV_EXPRESSO_II) && !expresso_ii_)
     expresso_ii_ = new Expresso2Decoder(*this);
   // future:
@@ -212,11 +200,9 @@ void SystaReader::loop() {
         route_display_frame_to_device_(cur_, payload, hex);
       } else if (cur_[0] == 0x11 && cur_.size() == 37 && cur_[1] == 0x22 &&
                  cur_[2] == 0x04 && cur_[3] == 0x00) {
-        // SystaComfort display: 11 22 04 00 <32 ASCII> <chk>
-        if ((enabled_mask_ & DEV_COMFORT) && comfort_) {
-          std::vector<uint8_t> payload(cur_.begin() + 4, cur_.end() - 1);
-          comfort_->on_display_frame(cur_, payload, hex);
-        }
+        // SystaComfort display: 11 22 04 00 <32 chars> <chk>
+        std::vector<uint8_t> payload(cur_.begin() + 4, cur_.end() - 1);
+        route_display_frame_to_device_(cur_, payload, hex);
       } else if (cur_[0] == 0xFD && cur_.size() == 8 && cur_[1] == 0x05 &&
                  cur_[2] == 0xAA) {
         route_version_frame_(cur_);
@@ -241,26 +227,9 @@ void SystaReader::route_fc_frame_to_device_(const std::vector<uint8_t> &frame,
   for (auto &e : sinks_source_)
     if (e.address == f2)
       e.sink->publish_frame_hex(hex);
-  // MODULA: FC .. 0C 01
-  if ((enabled_mask_ & DEV_MODULA) && f2 == 0x0C && f3 == 0x01 && modula_) {
-    modula_->on_fc_frame(frame, payload, hex);
-  }
-  // ESPRESSO: FC .. 0C 01  (shares signature with EXPRESSO, both can receive)
-  if ((enabled_mask_ & DEV_ESPRESSO) && f2 == 0x0C && f3 == 0x01 && espresso_) {
-    espresso_->on_fc_frame(frame, payload, hex);
-  }
-  // PALLETTI2: FC .. 0C 01  (shares signature with PALLETTI, both can receive)
-  if ((enabled_mask_ & DEV_PALLETTI_II) && f2 == 0x0C && f3 == 0x01 &&
-      palletti_ii_) {
-    palletti_ii_->on_fc_frame(frame, payload, hex);
-  }
   // COMPACT: FC .. 0D 01
   if ((enabled_mask_ & DEV_COMPACT) && f2 == 0x0D && f3 == 0x01 && compact_) {
     compact_->on_fc_frame(frame, payload, hex);
-  }
-  // COMFORT: FC .. 0C 02
-  if ((enabled_mask_ & DEV_COMFORT) && f2 == 0x0C && f3 == 0x02 && comfort_) {
-    comfort_->on_fc_frame(frame, payload, hex);
   }
   // EXPRESSO_II: FC .. 14 01
   if ((enabled_mask_ & DEV_EXPRESSO_II) && f2 == 0x14 && f3 == 0x01 &&
@@ -276,29 +245,20 @@ void SystaReader::route_fc_frame_to_device_(const std::vector<uint8_t> &frame,
 void SystaReader::route_version_frame_(const std::vector<uint8_t> &frame) {
   const uint8_t addr = frame[3];
   table_.on_version(addr, frame[4], frame[5], frame[6]);
-  if (addr == 0x0C && (enabled_mask_ & DEV_COMFORT) && comfort_) {
-    comfort_->on_fd_version_frame(frame[4], frame[5], frame[6]);
-  } else if (addr == 0x14 && (enabled_mask_ & DEV_EXPRESSO_II) && expresso_ii_) {
+  if (addr == 0x14 && (enabled_mask_ & DEV_EXPRESSO_II) && expresso_ii_) {
     expresso_ii_->on_fd_version_frame(frame[4], frame[5], frame[6]);
   }
 }
 
-// Display frames (0x0F 22 04 00 … CHK)
+// Display text frames: 0F 22 04 00 (Aqua, Compact, Comfort up to 1.32.1) or
+// 11 22 04 00 (Comfort 2.6.1), 32 characters + checksum
 void SystaReader::route_display_frame_to_device_(
     const std::vector<uint8_t> &frame, const std::vector<uint8_t> &payload,
-    const std::string &hex) {
-  if (frame.size() < 4 || frame[0] != 0x0F || frame[1] != 0x22 ||
-      frame[2] != 0x04 || frame[3] != 0x00)
+    const std::string & /*hex*/) {
+  if (frame.size() < 4 || (frame[0] != 0x0F && frame[0] != 0x11) ||
+      frame[1] != 0x22 || frame[2] != 0x04 || frame[3] != 0x00)
     return;
-  table_.on_display(0x0F, payload.data(), payload.size());
-  if ((enabled_mask_ & DEV_PALLETTI_II) && palletti_ii_) {
-    palletti_ii_->on_display_frame(frame, payload, hex);
-  }
-  // If MODULA/ESPRESSO should also see display frames, uncomment:
-  // if ((enabled_mask_ & DEV_MODULA) && modula_)
-  // modula_->on_display_frame(frame, payload, hex); if ((enabled_mask_ &
-  // DEV_ESPRESSO) && espresso_) espresso_->on_display_frame(frame, payload,
-  // hex);
+  table_.on_display(frame[0], payload.data(), payload.size());
 }
 
 void SystaReader::log_frame_hex_(const std::vector<uint8_t> &frame,
@@ -490,16 +450,10 @@ void SystaReader::inject_test_frames_() {
       if (frame.size() >= 5)
         payload.assign(frame.begin() + 4, frame.end() - 1);
       route_fc_frame_to_device_(frame, payload, hex);
-    } else if (frame.size() == 37 && frame[0] == 0x0F && frame[1] == 0x22 &&
-               frame[2] == 0x04 && frame[3] == 0x00) {
+    } else if (frame.size() == 37 && (frame[0] == 0x0F || frame[0] == 0x11) &&
+               frame[1] == 0x22 && frame[2] == 0x04 && frame[3] == 0x00) {
       payload.assign(frame.begin() + 4, frame.end() - 1);
       route_display_frame_to_device_(frame, payload, hex);
-    } else if (frame.size() == 37 && frame[0] == 0x11 && frame[1] == 0x22 &&
-               frame[2] == 0x04 && frame[3] == 0x00) {
-      if ((enabled_mask_ & DEV_COMFORT) && comfort_) {
-        payload.assign(frame.begin() + 4, frame.end() - 1);
-        comfort_->on_display_frame(frame, payload, hex);
-      }
     } else if (frame.size() == 8 && frame[0] == 0xFD && frame[1] == 0x05 && frame[2] == 0xAA) {
       route_version_frame_(frame);
     }

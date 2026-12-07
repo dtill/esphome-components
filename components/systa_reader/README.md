@@ -46,8 +46,6 @@ logger:
 
 uart:
   id: uart_bus
-  # no tx_pin: the reader only listens. rx GPIO13 without tx (or tx GPIO15) uses hardware UART0;
-  # requires logger baud_rate: 0, otherwise the logger occupies UART0 and it falls back to software serial
   rx_pin: GPIO13
   rx_buffer_size: 1024
   baud_rate: 9600
@@ -55,486 +53,220 @@ uart:
   parity: NONE
   stop_bits: 1
 
-systa_reader:                       # can be multiple systa_reader but only one per uart.
+systa_reader:                             # can be multiple systa_reader but only one per uart.
   - id: systa_bus_01
     uart_id: uart_bus
-    systa_device: [aqua_ii]     # call one or more devices [aqua, aqua_ii, modula, espresso, expresso_ii, palletti_ii, compact, comfort]
-    log_invalid: true               # logs invalid frames for debugging purpose
-    sensor_fault_as_nan: false  # true: publish missing/broken temp sensors as NaN (unavailable) instead of e.g. 6524.0
+    systa_device: [compact]  # devices still decoded per device; not needed for aqua, aqua_ii, comfort
+    log_invalid: true                     # logs invalid frames for debugging purpose
+    sensor_fault_as_nan: false  # true: publish missing/broken temp sensors as NaN
 
 sensor:
-    # AQUA sensors:
+  # ---------- Aqua (SystaSolar Aqua) ----------
   - platform: systa_reader
-    kind: aqua_tsa
-    name: "AQUA TSA (Kollektor)"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
+    kind: aqua_tsa                # °C
+    name: "Aqua TSA (collector)"
   - platform: systa_reader
-    kind: aqua_tse
-    name: "AQUA TSE (Eintritt)"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
+    kind: aqua_tse                # °C
+    name: "Aqua TSE (collector inlet)"
   - platform: systa_reader
-    kind: aqua_twu
-    name: "AQUA TWU (unten)"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
+    kind: aqua_twu                # °C
+    name: "Aqua TWU (tank bottom)"
   - platform: systa_reader
-    kind: aqua_tw2
-    name: "AQUA TW2 (oben)"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
+    kind: aqua_twu2               # °C
+    name: "Aqua TWU2 (tank 2 bottom)"
   - platform: systa_reader
-    kind: aqua_pwm
-    name: "AQUA PWM (Pumpe)"
-    unit_of_measurement: "%"
-    accuracy_decimals: 0
-    device_class: power_factor
-    state_class: measurement
+    kind: aqua_pump               # %
+    name: "Aqua pump PSO"
   - platform: systa_reader
-    kind: aqua_var1
-    name: "AQUA VAR1" # VAR1: 3 = Betrieb 8 = Aus/Standby 0 = Abschalten wegen T-Max
-    accuracy_decimals: 0
-    state_class: measurement
+    kind: aqua_error_code         # number, text: aqua_error_code_text
+    name: "Aqua error code"
   - platform: systa_reader
-    kind: aqua_stat
-    name: "AQUA STAT" # This sensor is on some systems with aqua_ii the "STATUS_SOLAR"
-    accuracy_decimals: 0
-    state_class: measurement
-  - platform: systa_reader
-    kind: aqua_sol
-    name: "AQUA Solare Leistung"
-    unit_of_measurement: "kW"
-    accuracy_decimals: 0
-    device_class: energy
-    state_class: measurement
-  - platform: systa_reader
-    kind: aqua_tag
-    name: "AQUA Tagesgewinn"
-    unit_of_measurement: "kWh"
-    accuracy_decimals: 0
-    device_class: energy
-    state_class: total_increasing
-  - platform: systa_reader
-    kind: aqua_gesamt
-    name: "AQUA Solargewinn gesamt"
-    unit_of_measurement: "kWh"
-    accuracy_decimals: 0
-    device_class: energy
-    state_class: total
-  - platform: systa_reader
-    kind: aqua_status_code
-    name: "AQUA Status Code"
-    accuracy_decimals: 0
-    state_class: measurement
+    kind: aqua_yield_total        # kWh
+    name: "Aqua yield total"
+  # Aqua optional:
+  # - platform: systa_reader
+  #   kind: aqua_valve              # 0/1
+  #   name: "Aqua diverter valve ULV"
+  # - platform: systa_reader
+  #   kind: aqua_solar_state        # number, text: aqua_solar_state_text
+  #   name: "Aqua solar state"
+  # - platform: systa_reader
+  #   kind: aqua_frost_state        # number, text: aqua_frost_state_text
+  #   name: "Aqua frost protection state"
+  # - platform: systa_reader
+  #   kind: aqua_yield_day          # kWh, not confirmed
+  #   name: "Aqua yield day"
+  # - platform: systa_reader
+  #   kind: aqua_power              # scale not confirmed
+  #   name: "Aqua solar power"
+  # Aqua diagnostics:
+  # - platform: systa_reader
+  #   kind: aqua_ctr                # meaning not confirmed
+  #   name: "Aqua Ctr"
+  # - platform: systa_reader
+  #   kind: aqua_diag_flags         # bit field
+  #   name: "Aqua diagnostic flags"
+  # - platform: systa_reader
+  #   kind: aqua_diag_corr          # bit field
+  #   name: "Aqua diagnostic correction"
+  # Aqua settings and counters (only sent when the service software reads them):
+  # - platform: systa_reader
+  #   kind: aqua_dhw_setpoint       # °C
+  #   name: "Aqua hot water setpoint"
+  # - platform: systa_reader
+  #   kind: aqua_tank_max           # °C
+  #   name: "Aqua tank maximum"
+  # - platform: systa_reader
+  #   kind: aqua_flow_rate          # L/min
+  #   name: "Aqua flow rate setpoint"
+  # - platform: systa_reader
+  #   kind: aqua_pump_runtime       # h
+  #   name: "Aqua pump runtime"
+  # - platform: systa_reader
+  #   kind: aqua_energy_total       # kWh
+  #   name: "Aqua energy total"
 
-    # AQUA-II sensors:
+  # ---------- Aqua II (SystaSolar Aqua II) ----------
   - platform: systa_reader
-    kind: aqua_ii_tsa
-    name: "AQUA-II TSA (Kollektor)"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
+    kind: aqua_ii_tsa             # °C
+    name: "Aqua II TSA (collector)"
   - platform: systa_reader
-    kind: aqua_ii_tsa1
-    name: "AQUA-II TSA1 (Kollektor1)"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
+    kind: aqua_ii_two             # °C
+    name: "Aqua II TWO (tank top)"
   - platform: systa_reader
-    kind: aqua_ii_tsa2
-    name: "AQUA-II TSA2 (Kollektor2)"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
+    kind: aqua_ii_tsv             # °C
+    name: "Aqua II TSV (collector flow)"
   - platform: systa_reader
-    kind: aqua_ii_two
-    name: "AQUA-II TWO (Speicher oben)"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
+    kind: aqua_ii_tse             # °C
+    name: "Aqua II TSE (collector return)"
   - platform: systa_reader
-    kind: aqua_ii_tsv
-    name: "AQUA-II TSV (Solarvorlauf)"
-    id: aqua_ii_tsv
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
+    kind: aqua_ii_tam             # °C
+    name: "Aqua II TAM (outside)"
   - platform: systa_reader
-    kind: aqua_ii_tam
-    name: "AQUA-II TAM (Außen)"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
+    kind: aqua_ii_flow            # L/min
+    name: "Aqua II flow rate"
   - platform: systa_reader
-    kind: aqua_ii_tam2
-    name: "AQUA-II TAM2 (Außentemp2)"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
+    kind: aqua_ii_pump            # %
+    name: "Aqua II pump"
   - platform: systa_reader
-    kind: aqua_ii_tse
-    name: "AQUA-II TSE (Solarrücklauf)"
-    id: aqua_ii_tse
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
+    kind: aqua_ii_state           # number, text: aqua_ii_state_text
+    name: "Aqua II state code"
   - platform: systa_reader
-    kind: aqua_ii_dfl
-    name: "AQUA-II Durchfluss"
-    id: aqua_ii_dfl
-    unit_of_measurement: "l/min"
-    accuracy_decimals: 1
-    device_class: volume_flow_rate
-    state_class: measurement
-  - platform: systa_reader
-    kind: aqua_ii_pwm
-    name: "AQUA-II PWM (Pumpe)"
-    unit_of_measurement: "%"
-    accuracy_decimals: 0
-    device_class: power_factor
-    state_class: measurement
-  - platform: systa_reader
-    kind: aqua_ii_tag
-    name: "AQUA-II Tagesgewinn"
-    unit_of_measurement: "kWh"
-    accuracy_decimals: 0
-    device_class: energy
-    state_class: total_increasing
-  - platform: systa_reader
-    kind: aqua_ii_gesamt
-    name: "AQUA-II Solargewinn gesamt"
-    unit_of_measurement: "kWh"
-    accuracy_decimals: 0
-    device_class: energy
-    state_class: total_increasing
-  - platform: systa_reader
-    kind: aqua_ii_status_code
-    name: "AQUA-II Status Code"
-    accuracy_decimals: 0
+    kind: aqua_ii_yield_total     # kWh
+    name: "Aqua II yield total"
+  # Aqua II optional (meaning not confirmed):
+  # - platform: systa_reader
+  #   kind: aqua_ii_tsa1            # °C
+  #   name: "Aqua II TSA1 (collector 1)"
+  # - platform: systa_reader
+  #   kind: aqua_ii_tsa2            # °C
+  #   name: "Aqua II TSA2 (collector 2)"
+  # - platform: systa_reader
+  #   kind: aqua_ii_tam2            # °C
+  #   name: "Aqua II TAM2 (outside 2)"
+  # - platform: systa_reader
+  #   kind: aqua_ii_yield_day       # kWh
+  #   name: "Aqua II yield day"
+  # - platform: systa_reader
+  #   kind: aqua_ii_power           # scale not confirmed
+  #   name: "Aqua II collector power"
+  # Aqua II error code: only in the Aqua-compatible frame the Aqua II also
+  # sends (FC 1F 0B 01); always 0 in all logs so far, so not confirmed. Its
+  # other fields are duplicates or empty on an Aqua II, and the Aqua state
+  # texts do not match the Aqua II states.
+  # - platform: systa_reader
+  #   kind: aqua_error_code         # number, text: aqua_error_code_text
+  #   name: "Aqua II error code"
 
-    # MODULA sensors:
+  # ---------- Comfort (SystaComfort, SystaComfort II; boiler values incl. Pelletti, Modula) ----------
   - platform: systa_reader
-    kind: modula_ta
-    name: "MODULA TA"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
+    kind: comfort_ta              # °C
+    name: "Comfort TA (outside)"
   - platform: systa_reader
-    kind: modula_two
-    name: "MODULA TWO"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
+    kind: comfort_two             # °C
+    name: "Comfort TWO (hot water)"
   - platform: systa_reader
-    kind: modula_tbv
-    name: "MODULA TBV"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
+    kind: comfort_fatv            # °C
+    name: "Comfort boiler flow"
   - platform: systa_reader
-    kind: modula_tbr
-    name: "MODULA TBR"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
+    kind: comfort_fatr            # °C
+    name: "Comfort boiler return"
   - platform: systa_reader
-    kind: modula_tv
-    name: "MODULA TV"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
+    kind: comfort_ti              # °C
+    name: "Comfort TI (room HC1)"
   - platform: systa_reader
-    kind: modula_tv2
-    name: "MODULA TV2"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
+    kind: comfort_tv              # °C
+    name: "Comfort TV (flow HC1)"
   - platform: systa_reader
-    kind: modula_tr
-    name: "MODULA TR"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
+    kind: comfort_tr              # °C
+    name: "Comfort TR (return HC1)"
   - platform: systa_reader
-    kind: modula_tr2
-    name: "MODULA TR2"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
+    kind: comfort_tpo             # °C
+    name: "Comfort TPO (buffer top)"
   - platform: systa_reader
-    kind: modula_tpo
-    name: "MODULA TPO"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
+    kind: comfort_tpu             # °C
+    name: "Comfort TPU (buffer bottom)"
   - platform: systa_reader
-    kind: modula_tpu
-    name: "MODULA TPU"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
+    kind: comfort_tzr             # °C
+    name: "Comfort TZR (circulation)"
   - platform: systa_reader
-    kind: modula_tzr
-    name: "MODULA TZR"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-
-  # EXPRESSO sensors
+    kind: comfort_ti_set          # °C
+    name: "Comfort room setpoint HC1"
   - platform: systa_reader
-    kind: espresso_ta
-    name: "EXPRESSO TA"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
+    kind: comfort_tv_set          # °C
+    name: "Comfort flow setpoint HC1"
   - platform: systa_reader
-    kind: espresso_two
-    name: "EXPRESSO TWO"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
+    kind: comfort_tw_set          # °C
+    name: "Comfort hot water setpoint"
   - platform: systa_reader
-    kind: espresso_fa_tv
-    name: "EXPRESSO FA TV"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
+    kind: comfort_pump_phk1       # %
+    name: "Comfort pump HC1"
   - platform: systa_reader
-    kind: espresso_fa_tr
-    name: "EXPRESSO FA TR"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
+    kind: comfort_pump_pk         # %
+    name: "Comfort boiler pump"
   - platform: systa_reader
-    kind: espresso_hk1_ti
-    name: "EXPRESSO HK1 TI"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
+    kind: comfort_boiler_hours    # h
+    name: "Comfort boiler hours"
   - platform: systa_reader
-    kind: espresso_hk2_ti2
-    name: "EXPRESSO HK2 TI2"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-  - platform: systa_reader
-    kind: espresso_hk1_tv
-    name: "EXPRESSO HK1 TV"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-  - platform: systa_reader
-    kind: espresso_hk2_tv2
-    name: "EXPRESSO HK2 TV2"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-  - platform: systa_reader
-    kind: espresso_hk1_tr
-    name: "EXPRESSO HK1 TR"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-  - platform: systa_reader
-    kind: espresso_hk2_tr2
-    name: "EXPRESSO HK2 TR2"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-  - platform: systa_reader
-    kind: espresso_tpo
-    name: "EXPRESSO TPO"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-  - platform: systa_reader
-    kind: espresso_tpu
-    name: "EXPRESSO TPU"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-  - platform: systa_reader
-    kind: espresso_tzr
-    name: "EXPRESSO TZR"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-  - platform: systa_reader
-    kind: espresso_pk
-    name: "EXPRESSO PK"
-    unit_of_measurement: "%"
-    accuracy_decimals: 0
-    device_class: power_factor
-    state_class: measurement
-  - platform: systa_reader
-    kind: espresso_hk1_phk
-    name: "EXPRESSO HK1 PHK"
-    unit_of_measurement: "%"
-    accuracy_decimals: 0
-    device_class: power_factor
-    state_class: measurement
-  - platform: systa_reader
-    kind: espresso_hk2_phk2
-    name: "EXPRESSO HK2 PHK"
-    unit_of_measurement: "%"
-    accuracy_decimals: 0
-    device_class: power_factor
-    state_class: measurement
-
-  # PELLETTII-II sensors
-  - platform: systa_reader
-    kind: palletti_ii_ta
-    name: "PELLETTII-II TA"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-  - platform: systa_reader
-    kind: palletti_ii_two
-    name: "PELLETTII-II TWO"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-  - platform: systa_reader
-    kind: palletti_ii_fa_tv
-    name: "PELLETTII-II FA TV"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-  - platform: systa_reader
-    kind: palletti_ii_fa_tr
-    name: "PELLETTII-II FA TR"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-  - platform: systa_reader
-    kind: palletti_ii_hk1_ti
-    name: "PELLETTII-II HK1 TI"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-  - platform: systa_reader
-    kind: palletti_ii_hk2_ti2
-    name: "PELLETTII-II HK2 TI2"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-  - platform: systa_reader
-    kind: palletti_ii_hk1_tv
-    name: "PELLETTII-II HK1 TV"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-  - platform: systa_reader
-    kind: palletti_ii_hk2_tv2
-    name: "PELLETTII-II HK2 TV2"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-  - platform: systa_reader
-    kind: palletti_ii_hk1_tr
-    name: "PELLETTII-II HK1 TR"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-  - platform: systa_reader
-    kind: palletti_ii_hk2_tr2
-    name: "PELLETTII-II HK2 TR2"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-  - platform: systa_reader
-    kind: palletti_ii_tpo
-    name: "PELLETTII-II TPO"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-  - platform: systa_reader
-    kind: palletti_ii_tpu
-    name: "PELLETTII-II TPU"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-  - platform: systa_reader
-    kind: palletti_ii_tzr
-    name: "PELLETTII-II TZR"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-  - platform: systa_reader
-    kind: palletti_ii_pk
-    name: "PELLETTII-II PK"
-    unit_of_measurement: "%"
-    accuracy_decimals: 0
-    device_class: power_factor
-    state_class: measurement
-  - platform: systa_reader
-    kind: palletti_ii_hk1_phk
-    name: "PELLETTII-II HK1 PHK"
-    unit_of_measurement: "%"
-    accuracy_decimals: 0
-    device_class: power_factor
-    state_class: measurement
-  - platform: systa_reader
-    kind: palletti_ii_hk2_phk2
-    name: "PELLETTII-II HK2 PHK"
-    unit_of_measurement: "%"
-    accuracy_decimals: 0
-    device_class: power_factor
-    state_class: measurement
+    kind: comfort_boiler_starts
+    name: "Comfort boiler starts"
+  # Comfort optional (heating circuit 2, buffer setpoint, codes):
+  # - platform: systa_reader
+  #   kind: comfort_ti2           # °C
+  #   name: "Comfort TI2 (room HC2)"
+  # - platform: systa_reader
+  #   kind: comfort_tv2           # °C
+  #   name: "Comfort TV2 (flow HC2)"
+  # - platform: systa_reader
+  #   kind: comfort_tr2           # °C
+  #   name: "Comfort TR2 (return HC2)"
+  # - platform: systa_reader
+  #   kind: comfort_ti2_set       # °C
+  #   name: "Comfort room setpoint HC2"
+  # - platform: systa_reader
+  #   kind: comfort_tv2_set       # °C
+  #   name: "Comfort flow setpoint HC2"
+  # - platform: systa_reader
+  #   kind: comfort_tp_set        # °C
+  #   name: "Comfort buffer setpoint"
+  # - platform: systa_reader
+  #   kind: comfort_pump_phk2     # %
+  #   name: "Comfort pump HC2"
+  # - platform: systa_reader
+  #   kind: comfort_mode_hc1      # number, text: comfort_mode_hc1_text
+  #   name: "Comfort mode HC1 code"
+  # - platform: systa_reader
+  #   kind: comfort_level_hc1     # number, text: comfort_level_hc1_text
+  #   name: "Comfort level HC1 code"
+  # - platform: systa_reader
+  #   kind: comfort_boiler_error  # number, text: comfort_boiler_error_text
+  #   name: "Comfort boiler error code"
+  # - platform: systa_reader
+  #   kind: comfort_sensor_error
+  #   name: "Comfort sensor error code"
+  # - platform: systa_reader
+  #   kind: comfort_outputs       # bit field, bits as binary_sensor
+  #   name: "Comfort outputs"
 
   # COPMACT sensors
   - platform: systa_reader
@@ -597,64 +329,141 @@ sensor:
     kind: compact_status_code
     name: "COMPACT Status Code"
     accuracy_decimals: 0
+    state_class: measurement     # shown as 0, not 0.0
 
 text_sensor:
-  # AQUA text sensors:
+  # ---------- Aqua ----------
   - platform: systa_reader
     mode: field
-    kind: aqua_status_text
-    name: "AQUA Status Text"
+    kind: aqua_error_code_text
+    name: "Aqua error"
   - platform: systa_reader
     mode: field
-    kind: aqua_timestamp
-    name: "AQUA Zeitstempel"
+    kind: aqua_timestamp          # DD.MM hh:mm
+    name: "Aqua clock"
   - platform: systa_reader
     mode: field
-    kind: aqua_display_text
-    name: "AQUA Displaytext"
+    kind: aqua_display_text       # both display lines, at most one update per 5 min
+    name: "Aqua display"
   - platform: systa_reader
     mode: field
-    kind: aqua_fw_version            # decoded from FD 05 AA 0B <Maj> <min> <patch>
+    kind: aqua_fw_version
+    name: "Aqua firmware"
     entity_category: diagnostic
-    name: "AQUA FW Version"
+  # Aqua optional:
+  # - platform: systa_reader
+  #   mode: field
+  #   kind: aqua_solar_state_text
+  #   name: "Aqua solar state"
+  # - platform: systa_reader
+  #   mode: field
+  #   kind: aqua_frost_state_text
+  #   name: "Aqua frost protection state"
 
-  # AQUA-II text sensors:
+  # ---------- Aqua II ----------
   - platform: systa_reader
     mode: field
-    kind: aqua_ii_status_text
-    name: "AQUA-II Status Text"
+    kind: aqua_ii_state_text
+    name: "Aqua II state"
   - platform: systa_reader
     mode: field
-    kind: aqua_ii_timestamp
-    name: "AQUA-II Zeitstempel"
+    kind: aqua_ii_timestamp       # DD.MM.YY hh:mm
+    name: "Aqua II clock"
+  - platform: systa_reader
+    mode: field
+    kind: aqua_ii_fw_version
+    name: "Aqua II firmware"
+    entity_category: diagnostic
+  # Aqua II optional (see aqua_error_code above):
+  # - platform: systa_reader
+  #   mode: field
+  #   kind: aqua_error_code_text
+  #   name: "Aqua II error"
 
-  # MODULA text sensors:
+  # ---------- Comfort ----------
   - platform: systa_reader
     mode: field
-    kind: modula_timestamp
-    name: "MODULA Zeitstempel"
-
-  # EXPRESSO text sensors:
+    kind: comfort_timestamp     # DD.MM hh:mm
+    name: "Comfort clock"
   - platform: systa_reader
     mode: field
-    kind: espresso_timestamp
-    name: "EXPRESSO Zeitstempel"
-
-  # PELLETTII-II text sensors:
+    kind: comfort_display_text  # channel 0F or 11, at most one update per 5 min
+    name: "Comfort display"
   - platform: systa_reader
     mode: field
-    kind: palletti_ii_timestamp
-    name: "PELLETTII-II Zeitstempel"
+    kind: comfort_boiler_error_text
+    name: "Comfort boiler error"
   - platform: systa_reader
     mode: field
-    kind: palletti_ii_display_text
-    name: "PELLETTII-II Displaytext"
+    kind: comfort_mode_hc1_text
+    name: "Comfort mode HC1"
+  - platform: systa_reader
+    mode: field
+    kind: comfort_fw_version
+    name: "Comfort firmware"
+    entity_category: diagnostic
+  # Comfort optional:
+  # - platform: systa_reader
+  #   mode: field
+  #   kind: comfort_level_hc1_text
+  #   name: "Comfort level HC1"
+  # - platform: systa_reader
+  #   mode: field
+  #   kind: comfort_mode_hc2_text
+  #   name: "Comfort mode HC2"
+  # - platform: systa_reader
+  #   mode: field
+  #   kind: comfort_level_hc2_text
+  #   name: "Comfort level HC2"
 
   # COMPACT text sensors:
   - platform: systa_reader
     mode: field
     kind: compact_timestamp
     name: "Compact Zeitstempel"
+
+binary_sensor:
+  # ---------- Comfort outputs (bits of comfort_outputs) ----------
+  - platform: systa_reader
+    kind: comfort_outputs_phk
+    name: "Comfort pump HC1 on"
+  - platform: systa_reader
+    kind: comfort_outputs_pk
+    name: "Comfort boiler pump on"
+  - platform: systa_reader
+    kind: comfort_outputs_b1
+    name: "Comfort burner contact B1"
+  # Comfort optional:
+  # - platform: systa_reader
+  #   kind: comfort_outputs_phk2
+  #   name: "Comfort pump HC2 on"
+  # - platform: systa_reader
+  #   kind: comfort_outputs_m1_open
+  #   name: "Comfort mixer 1 opening"
+  # - platform: systa_reader
+  #   kind: comfort_outputs_m1_close
+  #   name: "Comfort mixer 1 closing"
+  # - platform: systa_reader
+  #   kind: comfort_outputs_m2_open
+  #   name: "Comfort mixer 2 opening"
+  # - platform: systa_reader
+  #   kind: comfort_outputs_m2_close
+  #   name: "Comfort mixer 2 closing"
+  # - platform: systa_reader
+  #   kind: comfort_outputs_ulv
+  #   name: "Comfort diverter valve ULV"
+  # - platform: systa_reader
+  #   kind: comfort_outputs_pzi
+  #   name: "Comfort circulation pump PZI"
+  # - platform: systa_reader
+  #   kind: comfort_outputs_button
+  #   name: "Comfort button"
+  # - platform: systa_reader
+  #   kind: comfort_outputs_lon
+  #   name: "Comfort boiler via LON"
+  # - platform: systa_reader
+  #   kind: comfort_outputs_ot
+  #   name: "Comfort boiler via OpenTherm"
 
 button:
   - platform: restart
@@ -669,7 +478,7 @@ button:
 | Option | Default | Description |
 |---|---|---|
 | `uart_id` | required | UART bus the reader listens on (one reader per UART) |
-| `systa_device` | required | One or more of `aqua`, `aqua_ii`, `modula`, `espresso`, `expresso_ii`, `palletti_ii`, `compact`, `comfort` |
+| `systa_device` | required | One or more of `aqua`, `aqua_ii`, `modula`, `espresso`, `expresso_ii`, `palletti_ii`, `compact`, `comfort`. Only `compact` and `expresso_ii` still need it; Aqua, Aqua II and Comfort (with Pelletti, Espresso, Modula) are decoded without it. |
 | `log_invalid` | `true` | Log frames with a bad checksum as an error |
 | `sensor_fault_as_nan` | `false` | Publish missing/broken temperature sensors as NaN, see [Missing or broken temperature sensors](#missing-or-broken-temperature-sensors) |
 | `test_data` | — | List of hex frames (`FC...`, `FD...`, `0F220400...` or `11220400...`) injected every 10 s, for testing without a bus |
@@ -714,7 +523,7 @@ long-term use set `level: DEBUG` or lower.
 |---|---|
 | `VERBOSE` | Raw frames (`Aqua Status        HEX:` (FC), `Aqua FW            HEX:` (FD 05 AA), `Aqua Reply` (FD), `Cmd to Aqua`, `Display Content` (text), `Display Glyphs` (custom LCD characters), `Display Setting`, …; device name by address, labels padded so the hex lines up), skipped bytes (`SKIP HEX`, `REJECT HEX`), sensor fault warnings |
 | `DEBUG` | Decoded commands (`COMMAND: type: ...`) |
-| `INFO` | Decoded values per frame (Aqua: every field by its protocol name, e.g. `AQUA block01: tsa=46.2 ...`, whenever a sensor of that frame is published, at least every 60 s), firmware version changes, display content changes (`Display 0F:`, two lines) |
+| `INFO` | Decoded values per frame (Aqua, Aqua II, Comfort: every field by its protocol name, e.g. `AQUA block01: tsa=46.2 ...`, whenever a sensor of that frame is published, at least every 60 s), firmware version changes, display content changes (`Display 0F:` / `Display 11:`, two lines) |
 | `ERROR` | `Checksum invalid (got .., expected ..)` if `log_invalid` is on |
 
 ## Frame validation
@@ -731,17 +540,20 @@ frames, including broken ones, and is only compiled in at logger level
 text_sensor:
   - platform: systa_reader
     mode: raw
-    filter: all    # all, aqua, aqua_ii or expresso_ii
+    filter: all    # all, aqua, aqua_ii, comfort or expresso_ii
     name: "Systa Raw Frames"
 ```
 
-`filter: aqua`, `aqua_ii` and `expresso_ii` only show valid frames of that
-device. Other filter values currently behave like `all`.
+`filter: aqua`, `aqua_ii`, `comfort` and `expresso_ii` only show valid frames of
+that device (`palletti_ii`, `espresso` and `modula` = `comfort`). `compact`
+currently behaves like `all`.
 
 Display text sensors are limited to one update every 5 minutes. A newer text is
-published once that interval has passed. The Aqua display text is converted from
-ISO-8859-1, so umlauts and `°` show correctly. Each change of the display content is also
-logged at `INFO` as two lines, like on the display:
+published once that interval has passed. Display text is converted from
+ISO-8859-1, so umlauts and `°` show correctly. The blinking colon of the Comfort
+clock (`23:05` / `23 05`) is shown as `:` and does not count as a change. Each
+change of the display content is also logged at `INFO` as two lines, like on the
+display:
 
 ```
 [I][systa_reader.table]: Display 0F: Störung Solar
@@ -750,9 +562,9 @@ logged at `INFO` as two lines, like on the display:
 
 ## Publishing
 
-Aqua and Aqua II values, the Aqua display text and all firmware versions are published when
-they change and at least every 60 seconds. The other devices still publish on
-every frame (about every 1.5 seconds).
+Aqua, Aqua II and Comfort values, display texts and all firmware versions are
+published when they change and at least every 60 seconds. Compact and Expresso II
+still publish on every frame (about every 1.5 seconds).
 
 An Aqua II also sends an Aqua-compatible status frame (`FC 1F 0B 01`) with a
 binary clock. Once a frame from the Aqua II has been seen, `aqua_timestamp`
@@ -767,14 +579,13 @@ as a sensor fault:
 | Register type | Fault value |
 |---|---|
 | unsigned | raw >= `FE00` (>= 6502.4 °C) |
-| signed, Aqua and Aqua II | raw `FExx` and below (<= -25.7 °C) or >= 3251.2 °C (raw >= `7F00`) |
+| signed, Aqua, Aqua II, Comfort | raw `FExx` and below (<= -25.7 °C) or >= 3251.2 °C (raw >= `7F00`) |
 | signed, other devices | <= -30.0 °C or >= 3251.2 °C (raw >= `7F00`) |
 
-Signed registers are all Aqua temperatures, every `ta`, and all Aqua II
-temperatures.
+Signed registers are all Aqua, Aqua II and Comfort temperatures and every `ta`.
 
 - At logger level `VERBOSE` every affected sensor logs a warning each time it
-  is published (Aqua, Aqua II) or on each frame (other devices):
+  is published (Aqua, Aqua II, Comfort) or on each frame (other devices):
   `AQUA TW2 (oben) = -29.6 °C (raw FED8): sensor missing or defective?`
 - By default the value is published unchanged.
 - With `sensor_fault_as_nan: true` it is published as NaN instead, which Home
@@ -782,40 +593,33 @@ temperatures.
   -30.0 °C or colder on a signed register also counts as a fault.
 
 Only measured temperatures are checked, not setpoints, flow rates or raw
-registers. Comfort exposes setpoints only, so nothing is checked there.
+registers.
 
 ## Comfort (`comfort`)
 
-Status frame `FC .. 0C 02 ...`, firmware announce `FD 05 AA 0C ...`. Offsets
-refer to the payload.
+SystaComfort and SystaComfort II. Boilers (Pelletti, Modula, gas, oil) are no
+bus devices; their values come from the Comfort. Block 01 (`FC .. 0C 01`) holds
+the measured temperatures and the clock, block 02 (`FC .. 0C 02`) setpoints,
+outputs, pumps and boiler counters. Firmware from `FD 05 AA 0C`, display text from
+channel `0F` (up to FW 1.32.1) or `11` (FW 2.6.1). See the example above for the
+kinds; old names stay valid:
 
-| Kind | Payload offset | Type | Description |
-|---|---|---|---|
-| `comfort_ti_s` | `[0]` | s16 / 10 | Room setpoint HK1 (°C) |
-| `comfort_ti2_s` | `[2]` | s16 / 10 | Room setpoint HK2 (°C) |
-| `comfort_tv_s` | `[4]` | s16 / 10 | Flow setpoint HK1 (°C) |
-| `comfort_tv2_s` | `[6]` | s16 / 10 | Flow setpoint HK2 (°C) |
-| `comfort_tw_s` | `[8]` | s16 / 10 | Hot water setpoint (°C) |
-| `comfort_tp_s` | `[10]` | s16 / 10 | Buffer setpoint (°C) |
-| `comfort_bst` | `[14]` | u32 | Operating hours |
-| `comfort_kst` | `[18]` | u32 | Boiler starts |
-| `comfort_sens` | `[24]` | u8 | Sensor error |
-| `comfort_ba1`, `comfort_niv1` | `[25]`, `[26]` | u8 | BA1, NIV1 |
-| `comfort_ba2`, `comfort_niv2` | `[27]`, `[28]` | u8 | BA2, NIV2 |
-| `comfort_phk1`, `comfort_phk2` | `[29]`, `[30]` | u8 | Pump HK1, HK2 (%) |
-| `comfort_pkes` | `[31]` | u8 | Boiler pump (%) |
-
-Text sensors (`mode: field`):
-
-| Kind | Description |
+| Old kind | New kind |
 |---|---|
-| `comfort_boiler_err` | Boiler error register `[22]` as `0x0000` |
-| `comfort_fw_version` | Firmware version |
-| `comfort_display_text` | Display text of the SystaComfort (frame `11 22 04 00` + 32 characters), at most one update every 5 minutes |
+| `comfort_ti_s`, `_ti2_s`, `_tv_s`, `_tv2_s`, `_tw_s`, `_tp_s` | `comfort_ti_set`, `_ti2_set`, `_tv_set`, `_tv2_set`, `_tw_set`, `_tp_set` |
+| `comfort_bst`, `comfort_kst` | `comfort_boiler_hours`, `comfort_boiler_starts` |
+| `comfort_sens` | `comfort_sensor_error` |
+| `comfort_ba1`, `_niv1`, `_ba2`, `_niv2` | `comfort_mode_hc1`, `_level_hc1`, `_mode_hc2`, `_level_hc2` (texts: `<kind>_text`) |
+| `comfort_phk1`, `comfort_phk2`, `comfort_pkes` | `comfort_pump_phk1`, `comfort_pump_phk2`, `comfort_pump_pk` |
+| `comfort_boiler_err` (text) | `comfort_boiler_error_text`: `No error` for `FFFF`, unknown codes as `0x1234` |
+| `comfort_stat_phk` ... `_ot` (binary) | `comfort_outputs_phk`, `_phk2`, `_pk`, `_m1_open`, `_m1_close`, `_m2_open`, `_m2_close`, `_ulv`, `_pzi`, `_b1`, `_button` (was `_taster`), `_lon`, `_ot` |
+| `palletti_ii_*`, `espresso_*`, `modula_*` | `comfort_ta`, `_two`, `_fatv` (`fa_tv`, `tbv`), `_fatr` (`fa_tr`, `tbr`), `_ti`/`_ti2` (`hk1_ti`, `hk2_ti2`), `_tv`/`_tv2`, `_tr`/`_tr2`, `_tpo`, `_tpu`, `_tzr`, `comfort_timestamp` |
+| `palletti_ii_pk`, `_hk1_phk`, `_hk2_phk2` (also `espresso_`) | `comfort_pump_pk`, `_pump_phk1`, `_pump_phk2` from block 02 (the old decoder read unknown bytes of block 01) |
+| `palletti_ii_display_text` | `comfort_display_text` |
 
-Binary sensors, from the status word at `[12]`, lowest bit first:
-`comfort_stat_phk`, `_phk2`, `_pk`, `_m1_open`, `_m1_close`, `_m2_open`,
-`_m2_close`, `_ulv`, `_pzi`, `_b1`, `_taster`, `_lon`, `_ot`.
+`comfort_outputs` is the whole output word (bit 11 = boiler via LON, bit 12 =
+boiler via OpenTherm). `systa_device: comfort`, `palletti_ii`, `espresso` and
+`modula` are no longer needed.
 
 ## Aqua II additions
 

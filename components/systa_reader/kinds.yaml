@@ -49,3 +49,52 @@ aqua_ii:
     block01.power: {legacy: [aqua_ii_koll_lstg]}
     block01.yield_total: {legacy: [aqua_ii_gesamt]}
     block01.clock: {kind: aqua_ii_timestamp}
+
+comfort:
+  address: 0x0C
+  # Pelletti, Espresso and Modula were separate devices in the reader; they
+  # are boilers reported by the Comfort, so their kinds are old names here
+  legacy_prefixes: [palletti_ii, espresso, modula]
+  extra:
+    fw_version: {platform: text_sensor, source: version}
+    # display channel 0F (up to FW 1.32.1) or 11 (FW 2.6.1)
+    display_text: {platform: text_sensor, source: display_comfort, legacy: [palletti_ii_display_text]}
+  fields:
+    block01.clock: {kind: comfort_timestamp, legacy: [palletti_ii_timestamp, espresso_timestamp, modula_timestamp]}
+    block01.ta_raw: {legacy: [palletti_ii_ta, espresso_ta, modula_ta]}
+    block01.two_raw: {legacy: [palletti_ii_two, espresso_two, modula_two]}
+    block01.fatv_raw: {legacy: [palletti_ii_fa_tv, espresso_fa_tv, modula_tbv]}
+    block01.fatr_raw: {legacy: [palletti_ii_fa_tr, espresso_fa_tr, modula_tbr]}
+    block01.ti_raw: {legacy: [palletti_ii_hk1_ti, espresso_hk1_ti]}
+    block01.ti2_raw: {legacy: [palletti_ii_hk2_ti2, espresso_hk2_ti2]}
+    block01.tv_raw: {legacy: [palletti_ii_hk1_tv, espresso_hk1_tv, modula_tv]}
+    block01.tv2_raw: {legacy: [palletti_ii_hk2_tv2, espresso_hk2_tv2, modula_tv2]}
+    block01.tr_raw: {legacy: [palletti_ii_hk1_tr, espresso_hk1_tr, modula_tr]}
+    block01.tr2_raw: {legacy: [palletti_ii_hk2_tr2, espresso_hk2_tr2, modula_tr2]}
+    block01.tpo_raw: {legacy: [palletti_ii_tpo, espresso_tpo, modula_tpo]}
+    block01.tpu_raw: {legacy: [palletti_ii_tpu, espresso_tpu, modula_tpu]}
+    block01.tzr_raw: {legacy: [palletti_ii_tzr, espresso_tzr, modula_tzr]}
+    block02.ti_set_raw: {legacy: [comfort_ti_s]}
+    block02.ti2_set_raw: {legacy: [comfort_ti2_s]}
+    block02.tv_set_raw: {legacy: [comfort_tv_s]}
+    block02.tv2_set_raw: {legacy: [comfort_tv2_s]}
+    block02.tw_set_raw: {legacy: [comfort_tw_s]}
+    block02.tp_set_raw: {legacy: [comfort_tp_s]}
+    block02.outputs:
+      flags_legacy: {0: comfort_stat_phk, 1: comfort_stat_phk2, 2: comfort_stat_pk, 3: comfort_stat_m1_open,
+                     4: comfort_stat_m1_close, 5: comfort_stat_m2_open, 6: comfort_stat_m2_close,
+                     7: comfort_stat_ulv, 8: comfort_stat_pzi, 9: comfort_stat_b1, 10: comfort_stat_taster,
+                     11: comfort_stat_lon, 12: comfort_stat_ot}
+    block02.boiler_hours: {legacy: [comfort_bst]}
+    block02.boiler_starts: {legacy: [comfort_kst]}
+    block02.boiler_error: {text_legacy: [comfort_boiler_err]}
+    block02.sensor_error: {legacy: [comfort_sens]}
+    block02.mode_hc1: {legacy: [comfort_ba1]}
+    block02.level_hc1: {legacy: [comfort_niv1]}
+    block02.mode_hc2: {legacy: [comfort_ba2]}
+    block02.level_hc2: {legacy: [comfort_niv2]}
+    # the old Pelletti/Espresso pump kinds read unknown bytes of block 01;
+    # the pump values are in block 02
+    block02.pump_phk1: {legacy: [comfort_phk1, palletti_ii_hk1_phk, espresso_hk1_phk]}
+    block02.pump_phk2: {legacy: [comfort_phk2, palletti_ii_hk2_phk2, espresso_hk2_phk2]}
+    block02.pump_pk: {legacy: [comfort_pkes, palletti_ii_pk, espresso_pk]}
