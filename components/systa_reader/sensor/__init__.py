@@ -14,9 +14,6 @@ EXPRESSO_II_RAW_OFFSETS = [18, 28, 30, 32, 35, 36, 37, 38, 42, 44, 46, 48]
 _EXPRESSO_II_RAW_KINDS = [f"expresso_ii_raw_{o}" for o in EXPRESSO_II_RAW_OFFSETS]
 
 KIND = cv.one_of(
-    # AQUA_II
-    "aqua_ii_tsa","aqua_ii_two","aqua_ii_twu","aqua_ii_tsv","aqua_ii_tam","aqua_ii_tse","aqua_ii_dfl","aqua_ii_pwm",
-    "aqua_ii_koll_lstg", "aqua_ii_tag","aqua_ii_gesamt", "aqua_ii_tsa1", "aqua_ii_tsa2", "aqua_ii_tam2", "aqua_ii_status_code",
     # MODULA
     "modula_ta","modula_two","modula_tbv","modula_tbr","modula_tv","modula_tv2",
     "modula_tr","modula_tr2","modula_tpo","modula_tpu","modula_tzr",
@@ -78,24 +75,7 @@ async def to_code(config):
     if v:
         cg.add(parent.add_field_sensor(v["field_num"], s))
         return
-    if   k == "aqua_ii_tsa":        cg.add(parent.set_aqua_ii_tsa_sensor(s))
-    elif k == "aqua_ii_two":        cg.add(parent.set_aqua_ii_two_sensor(s))
-    # aqua_ii_twu: legacy name, the Aqua II has no lower storage sensor; same
-    # value as aqua_ii_two, kept for backwards compatibility
-    elif k == "aqua_ii_twu":        cg.add(parent.set_aqua_ii_twu_sensor(s))
-    elif k == "aqua_ii_tsv":        cg.add(parent.set_aqua_ii_tsv_sensor(s))
-    elif k == "aqua_ii_tam":        cg.add(parent.set_aqua_ii_tam_sensor(s))
-    elif k == "aqua_ii_tse":        cg.add(parent.set_aqua_ii_tse_sensor(s))
-    elif k == "aqua_ii_dfl":        cg.add(parent.set_aqua_ii_dfl_sensor(s))
-    elif k == "aqua_ii_pwm":        cg.add(parent.set_aqua_ii_pwm_sensor(s))
-    elif k == "aqua_ii_koll_lstg":  cg.add(parent.set_aqua_ii_koll_lstg_sensor(s))
-    elif k == "aqua_ii_tag":        cg.add(parent.set_aqua_ii_tag_sensor(s))
-    elif k == "aqua_ii_gesamt":     cg.add(parent.set_aqua_ii_ges_sensor(s))
-    elif k == "aqua_ii_tsa1":       cg.add(parent.set_aqua_ii_tsa1_sensor(s))
-    elif k == "aqua_ii_tsa2":       cg.add(parent.set_aqua_ii_tsa2_sensor(s))
-    elif k == "aqua_ii_tam2":       cg.add(parent.set_aqua_ii_tam2_sensor(s))
-    elif k == "aqua_ii_status_code":cg.add(parent.set_aqua_ii_status_code_sensor(s))
-    elif k == "modula_ta":          cg.add(parent.set_modula_ta_sensor(s))
+    if k == "modula_ta":          cg.add(parent.set_modula_ta_sensor(s))
     elif k == "modula_two":         cg.add(parent.set_modula_two_sensor(s))
     elif k == "modula_tbv":         cg.add(parent.set_modula_tbv_sensor(s))
     elif k == "modula_tbr":         cg.add(parent.set_modula_tbr_sensor(s))

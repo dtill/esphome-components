@@ -50,6 +50,25 @@ enum FieldId : uint8_t {
   AQUA_GRAVITY_COUNTER,
   AQUA_FROST_RUNTIME,
   AQUA_LANGUAGE,
+  AQUA_II_TSA,
+  AQUA_II_TWO,
+  AQUA_II_TSV,
+  AQUA_II_TAM,
+  AQUA_II_TSE,
+  AQUA_II_FLOW,
+  AQUA_II_PUMP,
+  AQUA_II_STATE,
+  AQUA_II_BLOCK01_HOUR,
+  AQUA_II_BLOCK01_MINUTE,
+  AQUA_II_BLOCK01_DAY,
+  AQUA_II_BLOCK01_MONTH,
+  AQUA_II_BLOCK01_YEAR,
+  AQUA_II_YIELD_DAY,
+  AQUA_II_POWER,
+  AQUA_II_YIELD_TOTAL,
+  AQUA_II_TSA1,
+  AQUA_II_TSA2,
+  AQUA_II_TAM2,
   FIELD_COUNT
 };
 
@@ -61,6 +80,7 @@ enum EnumId : uint8_t {
   ENUM_AQUA_MEDIUM,
   ENUM_AQUA_TANK_STRATEGY,
   ENUM_AQUA_LANGUAGE,
+  ENUM_AQUA_II_STATE,
   ENUM_COUNT
 };
 
@@ -189,6 +209,29 @@ static const EnumText ENUM_AQUA_LANGUAGE_ITEMS[] PROGMEM = {
     {4, ENUM_AQUA_LANGUAGE_4},
 };
 
+static const char ENUM_AQUA_II_STATE_0[] PROGMEM = "Waiting for sun";
+static const char ENUM_AQUA_II_STATE_1[] PROGMEM = "Frost protection";
+static const char ENUM_AQUA_II_STATE_2[] PROGMEM = "Pump kick";
+static const char ENUM_AQUA_II_STATE_3[] PROGMEM = "Start delay";
+static const char ENUM_AQUA_II_STATE_4[] PROGMEM = "Charging";
+static const char ENUM_AQUA_II_STATE_5[] PROGMEM = "Tank full";
+static const char ENUM_AQUA_II_STATE_6[] PROGMEM = "Collector overheat";
+static const char ENUM_AQUA_II_STATE_7[] PROGMEM = "Manual (test, hand, off)";
+static const char ENUM_AQUA_II_STATE_8[] PROGMEM = "Measuring";
+static const char ENUM_AQUA_II_STATE_9[] PROGMEM = "Fault shutdown";
+static const EnumText ENUM_AQUA_II_STATE_ITEMS[] PROGMEM = {
+    {0, ENUM_AQUA_II_STATE_0},
+    {1, ENUM_AQUA_II_STATE_1},
+    {2, ENUM_AQUA_II_STATE_2},
+    {3, ENUM_AQUA_II_STATE_3},
+    {4, ENUM_AQUA_II_STATE_4},
+    {5, ENUM_AQUA_II_STATE_5},
+    {6, ENUM_AQUA_II_STATE_6},
+    {7, ENUM_AQUA_II_STATE_7},
+    {8, ENUM_AQUA_II_STATE_8},
+    {9, ENUM_AQUA_II_STATE_9},
+};
+
 static const EnumDef ENUMS[] PROGMEM = {
     {9, ENUM_AQUA_SOLAR_STATE_ITEMS},
     {22, ENUM_AQUA_ERROR_CODE_ITEMS},
@@ -197,6 +240,7 @@ static const EnumDef ENUMS[] PROGMEM = {
     {2, ENUM_AQUA_MEDIUM_ITEMS},
     {3, ENUM_AQUA_TANK_STRATEGY_ITEMS},
     {5, ENUM_AQUA_LANGUAGE_ITEMS},
+    {10, ENUM_AQUA_II_STATE_ITEMS},
 };
 
 // FC .. 0B 01  (systa_aqua::block01)
@@ -293,21 +337,70 @@ static const Field AQUA_BLOCK02[] PROGMEM = {
     {AQUA_LANGUAGE, 50, 53, U8, F_ENUM, ENUM_AQUA_LANGUAGE, 1.0f, L_AQUA_LANGUAGE},
 };
 
+// FC .. 24 01  (systa_aqua_ii::block01)
+static const char AQUA_II_BLOCK01_TITLE[] PROGMEM = "AQUA II block01";
+static const char L_AQUA_II_TSA[] PROGMEM = "tsa";
+static const char L_AQUA_II_TWO[] PROGMEM = "two";
+static const char L_AQUA_II_TSV[] PROGMEM = "tsv";
+static const char L_AQUA_II_TAM[] PROGMEM = "tam";
+static const char L_AQUA_II_TSE[] PROGMEM = "tse";
+static const char L_AQUA_II_FLOW[] PROGMEM = "flow";
+static const char L_AQUA_II_PUMP[] PROGMEM = "pump";
+static const char L_AQUA_II_STATE[] PROGMEM = "state";
+static const char L_AQUA_II_BLOCK01_HOUR[] PROGMEM = "hour";
+static const char L_AQUA_II_BLOCK01_MINUTE[] PROGMEM = "minute";
+static const char L_AQUA_II_BLOCK01_DAY[] PROGMEM = "day";
+static const char L_AQUA_II_BLOCK01_MONTH[] PROGMEM = "month";
+static const char L_AQUA_II_BLOCK01_YEAR[] PROGMEM = "year";
+static const char L_AQUA_II_YIELD_DAY[] PROGMEM = "yield_day";
+static const char L_AQUA_II_POWER[] PROGMEM = "power";
+static const char L_AQUA_II_YIELD_TOTAL[] PROGMEM = "yield_total";
+static const char L_AQUA_II_TSA1[] PROGMEM = "tsa1";
+static const char L_AQUA_II_TSA2[] PROGMEM = "tsa2";
+static const char L_AQUA_II_TAM2[] PROGMEM = "tam2";
+static const Field AQUA_II_BLOCK01[] PROGMEM = {
+    // id, offset, min_total, type, flags, enum, scale, label
+    {AQUA_II_TSA, 4, 7, S16, F_LE | F_TEMP, NO_ENUM, 0.1f, L_AQUA_II_TSA},
+    {AQUA_II_TWO, 6, 9, S16, F_LE | F_TEMP, NO_ENUM, 0.1f, L_AQUA_II_TWO},
+    {AQUA_II_TSV, 8, 11, S16, F_LE | F_TEMP, NO_ENUM, 0.1f, L_AQUA_II_TSV},
+    {AQUA_II_TAM, 10, 13, S16, F_LE | F_TEMP, NO_ENUM, 0.1f, L_AQUA_II_TAM},
+    {AQUA_II_TSE, 14, 17, S16, F_LE | F_TEMP, NO_ENUM, 0.1f, L_AQUA_II_TSE},
+    {AQUA_II_FLOW, 16, 19, S16, F_LE, NO_ENUM, 0.1f, L_AQUA_II_FLOW},
+    {AQUA_II_PUMP, 18, 20, U8, 0, NO_ENUM, 1.0f, L_AQUA_II_PUMP},
+    {AQUA_II_STATE, 23, 25, U8, F_ENUM, ENUM_AQUA_II_STATE, 1.0f, L_AQUA_II_STATE},
+    {AQUA_II_BLOCK01_HOUR, 26, 28, U8, F_CLOCK, NO_ENUM, 1.0f, L_AQUA_II_BLOCK01_HOUR},
+    {AQUA_II_BLOCK01_MINUTE, 27, 29, U8, F_CLOCK, NO_ENUM, 1.0f, L_AQUA_II_BLOCK01_MINUTE},
+    {AQUA_II_BLOCK01_DAY, 28, 30, U8, F_CLOCK, NO_ENUM, 1.0f, L_AQUA_II_BLOCK01_DAY},
+    {AQUA_II_BLOCK01_MONTH, 29, 31, U8, F_CLOCK, NO_ENUM, 1.0f, L_AQUA_II_BLOCK01_MONTH},
+    {AQUA_II_BLOCK01_YEAR, 30, 32, U8, F_CLOCK, NO_ENUM, 1.0f, L_AQUA_II_BLOCK01_YEAR},
+    {AQUA_II_YIELD_DAY, 33, 36, U16, F_LE | F_ASSUMED, NO_ENUM, 1.0f, L_AQUA_II_YIELD_DAY},
+    {AQUA_II_POWER, 35, 38, U16, F_LE | F_ASSUMED, NO_ENUM, 1.0f, L_AQUA_II_POWER},
+    {AQUA_II_YIELD_TOTAL, 37, 42, U32, F_LE, NO_ENUM, 1.0f, L_AQUA_II_YIELD_TOTAL},
+    {AQUA_II_TSA1, 50, 53, S16, F_LE | F_TEMP | F_ASSUMED, NO_ENUM, 0.1f, L_AQUA_II_TSA1},
+    {AQUA_II_TSA2, 52, 55, S16, F_LE | F_TEMP | F_ASSUMED, NO_ENUM, 0.1f, L_AQUA_II_TSA2},
+    {AQUA_II_TAM2, 54, 57, S16, F_LE | F_TEMP | F_ASSUMED, NO_ENUM, 0.1f, L_AQUA_II_TAM2},
+};
+
 static const FrameDef FRAMES[] PROGMEM = {
     {0xFC, 0x0B, 0x01, 19, AQUA_BLOCK01, AQUA_BLOCK01_TITLE},
     {0xFD, 0x0B, 0x02, 22, AQUA_BLOCK02, AQUA_BLOCK02_TITLE},
+    {0xFC, 0x24, 0x01, 19, AQUA_II_BLOCK01, AQUA_II_BLOCK01_TITLE},
 };
-static constexpr size_t FRAME_COUNT = 2;
+static constexpr size_t FRAME_COUNT = 3;
 
 enum GroupId : uint8_t {
   AQUA_BLOCK01_CLOCK,
+  AQUA_II_BLOCK01_CLOCK,
   GROUP_COUNT
 };
 
 static const char AQUA_BLOCK01_CLOCK_FMT[] PROGMEM = "%02u.%02u %02u:%02u";
 static const char AQUA_BLOCK01_CLOCK_LABEL[] PROGMEM = "clock";
+static const char AQUA_II_BLOCK01_CLOCK_FMT[] PROGMEM = "%02u.%02u.%02u %02u:%02u";
+static const char AQUA_II_BLOCK01_CLOCK_LABEL[] PROGMEM = "clock";
 static const ClockGroup GROUPS[] PROGMEM = {
     {AQUA_BLOCK01_CLOCK, 4, {AQUA_BLOCK01_DAY, AQUA_BLOCK01_MONTH, AQUA_BLOCK01_HOUR, AQUA_BLOCK01_MINUTE}, AQUA_BLOCK01_CLOCK_FMT, AQUA_BLOCK01_CLOCK_LABEL},
+    {AQUA_II_BLOCK01_CLOCK, 5, {AQUA_II_BLOCK01_DAY, AQUA_II_BLOCK01_MONTH, AQUA_II_BLOCK01_YEAR, AQUA_II_BLOCK01_HOUR, AQUA_II_BLOCK01_MINUTE}, AQUA_II_BLOCK01_CLOCK_FMT, AQUA_II_BLOCK01_CLOCK_LABEL},
 };
 
 }  // namespace fields

@@ -1,5 +1,4 @@
 #include "systa_reader.h"
-#include "aqua_ii.h"
 #include "comfort.h"
 #include "compact.h"
 #include "esphome/core/log.h"
@@ -15,8 +14,6 @@ namespace systa_reader {
 static const char *const TAG = "systa_reader";
 
 void SystaReader::setup() {
-  if ((enabled_mask_ & DEV_AQUA_II) && !aqua_ii_)
-    aqua_ii_ = new Aqua2Decoder(*this);
   if ((enabled_mask_ & DEV_MODULA) && !modula_)
     modula_ = new ModulaDecoder(*this);
   if ((enabled_mask_ & DEV_ESPRESSO) && !espresso_)
@@ -244,10 +241,6 @@ void SystaReader::route_fc_frame_to_device_(const std::vector<uint8_t> &frame,
   for (auto &e : sinks_source_)
     if (e.address == f2)
       e.sink->publish_frame_hex(hex);
-  // AQUA_II: FC .. 24 01
-  if ((enabled_mask_ & DEV_AQUA_II) && f2 == 0x24 && f3 == 0x01 && aqua_ii_) {
-    aqua_ii_->on_fc_frame(frame, payload, hex);
-  }
   // MODULA: FC .. 0C 01
   if ((enabled_mask_ & DEV_MODULA) && f2 == 0x0C && f3 == 0x01 && modula_) {
     modula_->on_fc_frame(frame, payload, hex);
@@ -285,8 +278,6 @@ void SystaReader::route_version_frame_(const std::vector<uint8_t> &frame) {
   table_.on_version(addr, frame[4], frame[5], frame[6]);
   if (addr == 0x0C && (enabled_mask_ & DEV_COMFORT) && comfort_) {
     comfort_->on_fd_version_frame(frame[4], frame[5], frame[6]);
-  } else if (addr == 0x24 && (enabled_mask_ & DEV_AQUA_II) && aqua_ii_) {
-    aqua_ii_->on_fd_version_frame(frame[4], frame[5], frame[6]);
   } else if (addr == 0x14 && (enabled_mask_ & DEV_EXPRESSO_II) && expresso_ii_) {
     expresso_ii_->on_fd_version_frame(frame[4], frame[5], frame[6]);
   }

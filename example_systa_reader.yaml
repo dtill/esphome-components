@@ -30,7 +30,7 @@ uart:
 systa_reader:                             # can be multiple systa_reader but only one per uart.
   - id: systa_bus_01
     uart_id: uart_bus
-    systa_device: [aqua_ii, compact]  # devices still decoded per device; not needed for aqua
+    systa_device: [compact]  # devices still decoded per device; not needed for aqua and aqua_ii
     log_invalid: true                     # logs invalid frames for debugging purpose
     sensor_fault_as_nan: false  # true: publish missing/broken temp sensors as NaN
 
@@ -100,97 +100,50 @@ sensor:
   #   kind: aqua_energy_total       # kWh
   #   name: "Aqua energy total"
 
-    # AQUA-II sensors:
+  # ---------- Aqua II (SystaSolar Aqua II) ----------
   - platform: systa_reader
-    kind: aqua_ii_tsa
-    name: "AQUA-II TSA (Kollektor)"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
+    kind: aqua_ii_tsa             # °C
+    name: "Aqua II TSA (collector)"
   - platform: systa_reader
-    kind: aqua_ii_tsa1
-    name: "AQUA-II TSA1 (Kollektor1)"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
+    kind: aqua_ii_two             # °C
+    name: "Aqua II TWO (tank top)"
   - platform: systa_reader
-    kind: aqua_ii_tsa2
-    name: "AQUA-II TSA2 (Kollektor2)"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
+    kind: aqua_ii_tsv             # °C
+    name: "Aqua II TSV (collector flow)"
   - platform: systa_reader
-    kind: aqua_ii_two
-    name: "AQUA-II TWO (Speicher oben)"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
+    kind: aqua_ii_tse             # °C
+    name: "Aqua II TSE (collector return)"
   - platform: systa_reader
-    kind: aqua_ii_tsv
-    name: "AQUA-II TSV (Solarvorlauf)"
-    id: aqua_ii_tsv
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
+    kind: aqua_ii_tam             # °C
+    name: "Aqua II TAM (outside)"
   - platform: systa_reader
-    kind: aqua_ii_tam
-    name: "AQUA-II TAM (Außen)"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
+    kind: aqua_ii_flow            # L/min
+    name: "Aqua II flow rate"
   - platform: systa_reader
-    kind: aqua_ii_tam2
-    name: "AQUA-II TAM2 (Außentemp2)"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
+    kind: aqua_ii_pump            # %
+    name: "Aqua II pump"
   - platform: systa_reader
-    kind: aqua_ii_tse
-    name: "AQUA-II TSE (Solarrücklauf)"
-    id: aqua_ii_tse
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
+    kind: aqua_ii_state           # number, text: aqua_ii_state_text
+    name: "Aqua II state code"
   - platform: systa_reader
-    kind: aqua_ii_dfl
-    name: "AQUA-II Durchfluss"
-    id: aqua_ii_dfl
-    unit_of_measurement: "L/min"
-    accuracy_decimals: 1
-    device_class: volume_flow_rate
-    state_class: measurement
-  - platform: systa_reader
-    kind: aqua_ii_pwm
-    name: "AQUA-II PWM (Pumpe)"
-    unit_of_measurement: "%"
-    accuracy_decimals: 0
-    state_class: measurement
-  - platform: systa_reader
-    kind: aqua_ii_tag
-    name: "AQUA-II Tagesgewinn"
-    unit_of_measurement: "kWh"
-    accuracy_decimals: 0
-    device_class: energy
-    state_class: total_increasing
-  - platform: systa_reader
-    kind: aqua_ii_gesamt
-    name: "AQUA-II Solargewinn gesamt"
-    unit_of_measurement: "kWh"
-    accuracy_decimals: 0
-    device_class: energy
-    state_class: total_increasing
-  - platform: systa_reader
-    kind: aqua_ii_status_code
-    name: "AQUA-II Status Code"
-    accuracy_decimals: 0
+    kind: aqua_ii_yield_total     # kWh
+    name: "Aqua II yield total"
+  # Aqua II optional (meaning not confirmed):
+  # - platform: systa_reader
+  #   kind: aqua_ii_tsa1            # °C
+  #   name: "Aqua II TSA1 (collector 1)"
+  # - platform: systa_reader
+  #   kind: aqua_ii_tsa2            # °C
+  #   name: "Aqua II TSA2 (collector 2)"
+  # - platform: systa_reader
+  #   kind: aqua_ii_tam2            # °C
+  #   name: "Aqua II TAM2 (outside 2)"
+  # - platform: systa_reader
+  #   kind: aqua_ii_yield_day       # kWh
+  #   name: "Aqua II yield day"
+  # - platform: systa_reader
+  #   kind: aqua_ii_power           # scale not confirmed
+  #   name: "Aqua II collector power"
 
   # COPMACT sensors
   - platform: systa_reader
@@ -283,19 +236,20 @@ text_sensor:
   #   kind: aqua_frost_state_text
   #   name: "Aqua frost protection state"
 
-  # AQUA-II text sensors:
+  # ---------- Aqua II ----------
   - platform: systa_reader
     mode: field
-    kind: aqua_ii_status_text
-    name: "AQUA-II Status Text"
+    kind: aqua_ii_state_text
+    name: "Aqua II state"
   - platform: systa_reader
     mode: field
-    kind: aqua_ii_timestamp
-    name: "AQUA-II Zeitstempel"
+    kind: aqua_ii_timestamp       # DD.MM.YY hh:mm
+    name: "Aqua II clock"
   - platform: systa_reader
     mode: field
     kind: aqua_ii_fw_version
-    name: "AQUA-II FW Version"
+    name: "Aqua II firmware"
+    entity_category: diagnostic
 
   # COMPACT text sensors:
   - platform: systa_reader

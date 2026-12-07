@@ -750,7 +750,7 @@ logged at `INFO` as two lines, like on the display:
 
 ## Publishing
 
-Aqua values, the Aqua display text and all firmware versions are published when
+Aqua and Aqua II values, the Aqua display text and all firmware versions are published when
 they change and at least every 60 seconds. The other devices still publish on
 every frame (about every 1.5 seconds).
 
@@ -767,14 +767,14 @@ as a sensor fault:
 | Register type | Fault value |
 |---|---|
 | unsigned | raw >= `FE00` (>= 6502.4 °C) |
-| signed, Aqua | raw `FExx` and below (<= -25.7 °C) or >= 3251.2 °C (raw >= `7F00`) |
+| signed, Aqua and Aqua II | raw `FExx` and below (<= -25.7 °C) or >= 3251.2 °C (raw >= `7F00`) |
 | signed, other devices | <= -30.0 °C or >= 3251.2 °C (raw >= `7F00`) |
 
 Signed registers are all Aqua temperatures, every `ta`, and all Aqua II
 temperatures.
 
 - At logger level `VERBOSE` every affected sensor logs a warning each time it
-  is published (Aqua) or on each frame (other devices):
+  is published (Aqua, Aqua II) or on each frame (other devices):
   `AQUA TW2 (oben) = -29.6 °C (raw FED8): sensor missing or defective?`
 - By default the value is published unchanged.
 - With `sensor_fault_as_nan: true` it is published as NaN instead, which Home
@@ -819,8 +819,13 @@ Binary sensors, from the status word at `[12]`, lowest bit first:
 
 ## Aqua II additions
 
-Besides the kinds in the example above: `aqua_ii_koll_lstg` (collector power)
-and the text sensor `aqua_ii_fw_version` (from `FD 05 AA 24`).
+Besides the kinds in the example above: `aqua_ii_power` (collector power,
+old name `aqua_ii_koll_lstg`) and the text sensor `aqua_ii_fw_version` (from
+`FD 05 AA 24`). New names, the old ones stay valid: `aqua_ii_flow`
+(`aqua_ii_dfl`), `aqua_ii_pump` (`aqua_ii_pwm`), `aqua_ii_state`
+(`aqua_ii_status_code`), `aqua_ii_state_text` (`aqua_ii_status_text`, now in
+English), `aqua_ii_yield_day` (`aqua_ii_tag`), `aqua_ii_yield_total`
+(`aqua_ii_gesamt`). `systa_device: aqua_ii` is no longer needed.
 
 `aqua_ii_two` is the storage tank sensor ("Speicher oben" on the controller);
 the Aqua II has no lower storage sensor. The older kind `aqua_ii_twu` publishes

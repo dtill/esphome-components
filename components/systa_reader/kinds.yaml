@@ -35,3 +35,17 @@ aqua:
     block02_base.energy_total: {accuracy_decimals: 1}
     block02_base.pump_runtime: {accuracy_decimals: 1}
     block02_base.frost_runtime: {accuracy_decimals: 1}
+
+aqua_ii:
+  address: 0x24
+  extra:
+    fw_version: {platform: text_sensor, source: version}
+  fields:
+    block01.two_raw: {legacy: [aqua_ii_twu]}   # no lower tank sensor; old name, same value
+    block01.flow_raw: {legacy: [aqua_ii_dfl]}
+    block01.pump: {legacy: [aqua_ii_pwm]}
+    block01.state: {legacy: [aqua_ii_status_code], text_legacy: [aqua_ii_status_text]}
+    block01.yield_day: {legacy: [aqua_ii_tag]}
+    block01.power: {legacy: [aqua_ii_koll_lstg]}
+    block01.yield_total: {legacy: [aqua_ii_gesamt]}
+    block01.clock: {kind: aqua_ii_timestamp}

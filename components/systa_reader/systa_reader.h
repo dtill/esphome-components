@@ -11,7 +11,6 @@
 namespace esphome {
 namespace systa_reader {
 
-class Aqua2Decoder;
 class ModulaDecoder;
 class EspressoDecoder;
 class Palletti2Decoder;
@@ -67,13 +66,11 @@ public:
   void add_sink_all(HexSink *s) { sinks_all_.push_back(s); }
   // FC frames with this source address (0B Aqua, ...), after the checksum check
   void add_sink_source(uint8_t address, HexSink *s) { sinks_source_.push_back({address, s}); }
-  void add_sink_aqua_ii(HexSink *s) { sinks_aqua_ii_.push_back(s); }
   void add_sink_palletti_ii(HexSink *s) { sinks_palletti_ii_.push_back(s); }
   void add_sink_comfort(HexSink *s) { sinks_comfort_.push_back(s); }
   void add_sink_expresso_ii(HexSink *s) { sinks_expresso_ii_.push_back(s); }
 
   friend class ModulaDecoder;
-  friend class Aqua2Decoder;
   friend class EspressoDecoder;
   friend class Palletti2Decoder;
   friend class CompactDecoder;
@@ -81,54 +78,6 @@ public:
   friend class Expresso2Decoder;
 
   // setters (werden von Subplatforms aufgerufen)
-
-  // AQUA_II numeric
-  void set_aqua_ii_tsa_sensor(sensor::Sensor *s) { aqua_ii_tsa_ = s; }
-  void set_aqua_ii_two_sensor(sensor::Sensor *s) { aqua_ii_two_ = s; }
-  // aqua_ii_twu: there is no lower storage sensor (TWU) on the Aqua II. This
-  // kind publishes the upper storage sensor (TWO) and only exists for
-  // backwards compatibility with existing configs; use aqua_ii_two instead.
-  void set_aqua_ii_twu_sensor(sensor::Sensor *s) { aqua_ii_twu_ = s; }
-  void set_aqua_ii_tsv_sensor(sensor::Sensor *s) { aqua_ii_tsv_ = s; }
-  void set_aqua_ii_tam_sensor(sensor::Sensor *s) { aqua_ii_tam_ = s; }
-  void set_aqua_ii_tse_sensor(sensor::Sensor *s) { aqua_ii_tse_ = s; }
-  void set_aqua_ii_dfl_sensor(sensor::Sensor *s) { aqua_ii_dfl_ = s; }
-  void set_aqua_ii_pwm_sensor(sensor::Sensor *s) { aqua_ii_pwm_ = s; }
-  void set_aqua_ii_koll_lstg_sensor(sensor::Sensor *s) {
-    aqua_ii_koll_lstg_ = s;
-  }
-  void set_aqua_ii_tag_sensor(sensor::Sensor *s) { aqua_ii_tag_ = s; }
-  void set_aqua_ii_ges_sensor(sensor::Sensor *s) { aqua_ii_ges_ = s; }
-  void set_aqua_ii_tsa1_sensor(sensor::Sensor *s) { aqua_ii_tsa1_ = s; }
-  void set_aqua_ii_tsa2_sensor(sensor::Sensor *s) { aqua_ii_tsa2_ = s; }
-  void set_aqua_ii_tam2_sensor(sensor::Sensor *s) { aqua_ii_tam2_ = s; }
-  void set_aqua_ii_status_code_sensor(sensor::Sensor *s) {
-    aqua_ii_status_code_ = s;
-  }
-  // AQUA_II text
-  void set_aqua_ii_status_text_sensor(text_sensor::TextSensor *t)       {aqua_ii_status_text_ = t;}
-  void set_aqua_ii_timestamp_text_sensor(text_sensor::TextSensor *t)    {aqua_ii_timestamp_ = t;}
-  // Aqua-II firmware version (announced periodically via FD 05 AA 24 M m p chk)
-  void set_aqua_ii_fw_version_text_sensor(text_sensor::TextSensor *t) { aqua_ii_fw_version_ = t; }
-  inline void pub_aqua_ii_fw_version(const std::string &s) { if (aqua_ii_fw_version_) aqua_ii_fw_version_->publish_state(s); }
-  // publish helpers
-  inline void pub_aqua_ii_tsa(float v) { if (aqua_ii_tsa_)  aqua_ii_tsa_->publish_state(v);}
-  inline void pub_aqua_ii_two(float v) { if (aqua_ii_two_)  aqua_ii_two_->publish_state(v);}
-  inline void pub_aqua_ii_twu(float v) { if (aqua_ii_twu_)  aqua_ii_twu_->publish_state(v);}
-  inline void pub_aqua_ii_tsv(float v) { if (aqua_ii_tsv_)  aqua_ii_tsv_->publish_state(v);}
-  inline void pub_aqua_ii_tam(float v) { if (aqua_ii_tam_)  aqua_ii_tam_->publish_state(v);}
-  inline void pub_aqua_ii_tse(float v) { if (aqua_ii_tse_)  aqua_ii_tse_->publish_state(v);}
-  inline void pub_aqua_ii_dfl(float v) { if (aqua_ii_dfl_)  aqua_ii_dfl_->publish_state(v);}
-  inline void pub_aqua_ii_pwm(float v) { if (aqua_ii_pwm_)  aqua_ii_pwm_->publish_state(v);}
-  inline void pub_aqua_ii_koll_lstg(float v) { if (aqua_ii_koll_lstg_) aqua_ii_koll_lstg_->publish_state(v);}
-  inline void pub_aqua_ii_tag(float v) { if (aqua_ii_tag_) aqua_ii_tag_->publish_state(v);}
-  inline void pub_aqua_ii_ges(float v) { if (aqua_ii_ges_) aqua_ii_ges_->publish_state(v);}
-  inline void pub_aqua_ii_tsa1(float v) { if (aqua_ii_tsa1_) aqua_ii_tsa1_->publish_state(v);}
-  inline void pub_aqua_ii_tsa2(float v) { if (aqua_ii_tsa2_) aqua_ii_tsa2_->publish_state(v);}
-  inline void pub_aqua_ii_tam2(float v) { if (aqua_ii_tam2_) aqua_ii_tam2_->publish_state(v);}
-  inline void pub_aqua_ii_status_code(float v) { if (aqua_ii_status_code_) aqua_ii_status_code_->publish_state(v);}
-  inline void pub_aqua_ii_status_text(const std::string &s) { if (aqua_ii_status_text_) aqua_ii_status_text_->publish_state(s);}
-  inline void pub_aqua_ii_timestamp(const std::string &s) { if (aqua_ii_timestamp_) aqua_ii_timestamp_->publish_state(s);}
 
   // EXPRESSO-II: frame offsets of the registers that are not identified yet.
   // Explicit table rather than a stride, because the widths differ: most are
@@ -507,10 +456,6 @@ public:
     for (auto *s : sinks_all_)
       s->publish_frame_hex(hex);
   }
-  void publish_hex_aqua_ii(const std::string &hex) {
-    for (auto *s : sinks_aqua_ii_)
-      s->publish_frame_hex(hex);
-  }
   void publish_hex_palletti_ii(const std::string &hex) {
     for (auto *s : sinks_palletti_ii_)
       s->publish_frame_hex(hex);
@@ -583,7 +528,6 @@ private:
     HexSink *sink;
   };
   std::vector<SourceSink> sinks_source_;
-  std::vector<HexSink *> sinks_aqua_ii_;
   std::vector<HexSink *> sinks_palletti_ii_;
   std::vector<HexSink *> sinks_comfort_;
   std::vector<HexSink *> sinks_expresso_ii_;
@@ -593,28 +537,6 @@ private:
   float temp_fault_(const char *tag, const char *name, float value,
                     uint16_t raw) const;
 
-
-  // decoder instances
-  Aqua2Decoder *aqua_ii_{nullptr};
-  // AQUA-II sensors
-  sensor::Sensor *aqua_ii_tsa_{nullptr};
-  sensor::Sensor *aqua_ii_two_{nullptr};
-  sensor::Sensor *aqua_ii_twu_{nullptr};  // legacy, same value as aqua_ii_two_
-  sensor::Sensor *aqua_ii_tsv_{nullptr};
-  sensor::Sensor *aqua_ii_tam_{nullptr};
-  sensor::Sensor *aqua_ii_tse_{nullptr};
-  sensor::Sensor *aqua_ii_dfl_{nullptr};
-  sensor::Sensor *aqua_ii_pwm_{nullptr};
-  sensor::Sensor *aqua_ii_koll_lstg_{nullptr};
-  sensor::Sensor *aqua_ii_tag_{nullptr};
-  sensor::Sensor *aqua_ii_ges_{nullptr};
-  sensor::Sensor *aqua_ii_tsa1_{nullptr};
-  sensor::Sensor *aqua_ii_tsa2_{nullptr};
-  sensor::Sensor *aqua_ii_tam2_{nullptr};
-  sensor::Sensor *aqua_ii_status_code_{nullptr};
-  text_sensor::TextSensor *aqua_ii_status_text_{nullptr};
-  text_sensor::TextSensor *aqua_ii_timestamp_{nullptr};
-  text_sensor::TextSensor *aqua_ii_fw_version_{nullptr};
 
   // decoder instance
   Expresso2Decoder *expresso_ii_{nullptr};

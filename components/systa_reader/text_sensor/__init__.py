@@ -19,7 +19,6 @@ _FILTER_ONE = cv.one_of("all", "aqua", "aqua_ii", "modula", "espresso", "express
 FILTER = cv.Any(_FILTER_ONE, cv.All(cv.ensure_list(_FILTER_ONE), cv.Length(min=1)))
 
 FIELD_KIND = cv.one_of(
-    "aqua_ii_status_text", "aqua_ii_timestamp", "aqua_ii_fw_version",
     "modula_timestamp",
     "espresso_timestamp",
     "expresso_ii_timestamp", "expresso_ii_fw_version",
@@ -71,7 +70,7 @@ async def to_code(config):
         if f == "aqua":
             cg.add(parent.add_sink_source(0x0B, var))
         elif f == "aqua_ii":
-            cg.add(parent.add_sink_aqua_ii(var))
+            cg.add(parent.add_sink_source(0x24, var))
         elif f == "expresso_ii":
             cg.add(parent.add_sink_expresso_ii(var))
         elif f == "all":
@@ -91,12 +90,6 @@ async def to_code(config):
             cg.add(parent.add_version_text_sensor(v["address"], var))
         elif v and v.get("special") in _DISPLAY_CHANNEL:
             cg.add(parent.add_display_text_sensor(_DISPLAY_CHANNEL[v["special"]], var))
-        elif k == "aqua_ii_status_text":
-            cg.add(parent.set_aqua_ii_status_text_sensor(var))
-        elif k == "aqua_ii_timestamp":
-            cg.add(parent.set_aqua_ii_timestamp_text_sensor(var))
-        elif k == "aqua_ii_fw_version":
-            cg.add(parent.set_aqua_ii_fw_version_text_sensor(var))
         elif k == "modula_timestamp":
             cg.add(parent.set_modula_timestamp_text_sensor(var))
         elif k == "espresso_timestamp":
