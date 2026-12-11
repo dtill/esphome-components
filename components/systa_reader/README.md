@@ -505,8 +505,7 @@ long-term use set `level: DEBUG` or lower.
 
 | Level | Output |
 |---|---|
-| `VERBOSE` | Raw frames (`Aqua Status        HEX:` (FC), `Aqua FW            HEX:` (FD 05 AA), `Aqua Reply` (FD), `Cmd to Aqua`, `Display Content` (text), `Display Glyphs` (custom LCD characters), `Display Setting`, …; device name by address, labels padded so the hex lines up), skipped bytes (`SKIP HEX`, `REJECT HEX`), sensor fault warnings |
-| `DEBUG` | Decoded commands (`COMMAND: type: ...`) |
+| `VERBOSE` | Raw frames (`Aqua Status        HEX:` (FC), `Aqua FW            HEX:` (FD 05 AA), `Aqua Reply` (FD), `Cmd to Aqua`, `Display Content` (text), `Display Glyphs` (custom LCD characters), `Display Setting`, …; device name by address, labels padded so the hex lines up). Short known frames end with their meaning in brackets, e.g. `Aqua FW            HEX: FD05AA0B020F0038 (FW 2.15.0)` or `Cmd to Aqua        HEX: 0B0909554852161111122684 (set clock 11.12.2026, 16:11)`. Also skipped bytes (`SKIP HEX`, `REJECT HEX`), sensor fault warnings |
 | `INFO` | Decoded values per frame (Aqua, Aqua II, Comfort, Compact: every field by its protocol name, e.g. `AQUA block01: tsa=46.2 ...`, whenever a sensor of that frame is published, at least every 60 s), firmware version changes, display content changes (`Display 0F:` / `Display 11:`, two lines) |
 | `ERROR` | `Checksum invalid (got .., expected ..)` if `log_invalid` is on |
 

@@ -1,6 +1,7 @@
 #include "systa_reader.h"
 #include "esphome/core/log.h"
 #include "expresso_ii.h"
+#include "frame_note.h"
 #include <cmath>
 
 namespace esphome {
@@ -37,8 +38,8 @@ void SystaReader::loop() {
       while (this->available()) {
         if (!this->read_byte(&b))
           break;
-        if (b == 0xFC || b == 0x0F || b == 0xFD || b == 0x0A || b == 0x0B ||
-            b == 0x0C || b == 0x11) {
+        if (b == 0xFC || b == 0xFD || b == 0x0F || b == 0x11 || b == 0x0A ||
+            b == 0x0B || b == 0x0C || b == 0x0D) {
           flush_skipped_("pre-sync");
           cur_.clear();
           cur_.push_back(b);
@@ -88,7 +89,6 @@ void SystaReader::loop() {
         break;
       // 3) we have a whole frame in cur_ → dump raw, verify & route
       const std::string hex = to_hex_(cur_);
-      const bool is_cmd = (cur_[0] == 0x0A || cur_[0] == 0x0B || cur_[0] == 0x0C);
       log_frame_hex_(cur_, hex);
 #if ESPHOME_LOG_LEVEL >= ESPHOME_LOG_LEVEL_VERBOSE
       if (cur_.size() >= 4)
@@ -109,81 +109,6 @@ void SystaReader::loop() {
         rx_state_ = RxState::SEEK;
         frames_done++;
         continue;
-      }
-      // COMMAND line: decode 0x0A / 0x0B / 0x0C frames
-      if (is_cmd) {
-        char type[8] = "???";
-        bool found = false;
-        size_t label_off = 0;
-        if (cur_.size() >= 6) {
-          for (size_t i = 2; i + 3 <= cur_.size() - 1; i++) {
-            const uint8_t a = cur_[i], b = cur_[i + 1], c = cur_[i + 2];
-            if (a >= 'A' && a <= 'Z' && b >= 'A' && b <= 'Z' &&
-                c >= 'A' && c <= 'Z') {
-              type[0] = (char) a;
-              type[1] = (char) b;
-              type[2] = (char) c;
-              type[3] = '\0';
-              label_off = i;
-              found = true;
-              break;
-            }
-          }
-        }
-        if (!found && cur_.size() >= 4) {
-          // Known short-command codes (per SystaBridge sources):
-          //   0x02 = GET  0x14 = MON (start monitoring)
-          //   0x15 = STP (stop monitoring)  0x16 = VER (get version)
-          switch (cur_[2]) {
-            case 0x02: strcpy(type, "GET"); break;
-            case 0x14: strcpy(type, "MON"); break;
-            case 0x15: strcpy(type, "STP"); break;
-            case 0x16: strcpy(type, "VER"); break;
-            default:   snprintf(type, sizeof(type), "%02X", cur_[2]); break;
-          }
-        }
-
-        char content[32] = "";
-        if (found && type[0] == 'U' && type[1] == 'H' && type[2] == 'R') {
-          // 0x0B keypad: 5 BCD-style bytes after UHR: HH MM DD MM SS
-          // 0x0C keypad: 2 big-endian uint16s: minutes-since-midnight, days-since-2000
-          if (cur_[0] == 0x0B && label_off + 6 < cur_.size() - 1) {
-            snprintf(content, sizeof(content), "%02X:%02X %02X.%02X",
-                     cur_[label_off + 3], cur_[label_off + 4],
-                     cur_[label_off + 5], cur_[label_off + 6]);
-          } else if (cur_[0] == 0x0C && label_off + 6 < cur_.size() - 1) {
-            const uint16_t mins = (uint16_t(cur_[label_off + 3]) << 8) |
-                                  cur_[label_off + 4];
-            uint16_t days = (uint16_t(cur_[label_off + 5]) << 8) |
-                            cur_[label_off + 6];
-            int yy = 2000;
-            while (true) {
-              bool leap = (yy % 4 == 0 && (yy % 100 != 0 || yy % 400 == 0));
-              int yd = leap ? 366 : 365;
-              if ((int) days < yd) break;
-              days -= yd;
-              yy++;
-            }
-            int md[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
-            if (yy % 4 == 0 && (yy % 100 != 0 || yy % 400 == 0))
-              md[1] = 29;
-            int mo = 0;
-            while (mo < 12 && (int) days >= md[mo]) {
-              days -= md[mo];
-              mo++;
-            }
-            snprintf(content, sizeof(content), "%02u:%02u %02u.%02u.%04d",
-                     unsigned(mins / 60), unsigned(mins % 60),
-                     unsigned(days + 1), unsigned(mo + 1), yy);
-          }
-        }
-
-        if (content[0] != '\0') {
-          ESP_LOGD(TAG, "COMMAND: type: %s content: [%s] hex: [%s]", type,
-                   content, hex.c_str());
-        } else {
-          ESP_LOGD(TAG, "COMMAND: type: %s hex: [%s]", type, hex.c_str());
-        }
       }
       if (cur_[0] == 0xFC || cur_[0] == 0xFD)
         table_.on_frame(cur_, sensor_fault_as_nan_);
@@ -296,8 +221,14 @@ void SystaReader::log_frame_hex_(const std::vector<uint8_t> &frame,
     case 0x0A:
     case 0x0B:
     case 0x0C:
+    case 0x0D:
+    case 0x14:
+    case 0x24:
       cmd = true;
       addr = frame[0];
+      break;
+    case 0x10:
+      label = "Display Setting";
       break;
     case 0x11:
       label = is_comfort_display ? "Comfort Display" : "Comfort Extra";
@@ -326,8 +257,12 @@ void SystaReader::log_frame_hex_(const std::vector<uint8_t> &frame,
     label = full;
   }
   // label padded to the longest one ("Expresso II Status", "Cmd to Expresso II"),
-  // so the hex lines up
-  ESP_LOGV(TAG, "%-18s HEX: %s", label, hex.c_str());
+  // so the hex lines up; short known frames get their meaning in brackets
+#if ESPHOME_LOG_LEVEL >= ESPHOME_LOG_LEVEL_VERBOSE
+  char note[112];
+  frame_note(frame.data(), frame.size(), note, sizeof(note));
+  ESP_LOGV(TAG, "%-18s HEX: %s%s", label, hex.c_str(), note);
+#endif
 }
 
 void SystaReader::flush_skipped_(const char *reason) {
@@ -490,11 +425,29 @@ SystaReader::expect_total_if_known_(const std::vector<uint8_t> &v) const {
     return size_t(2) + len + 1;
   }
 
+  if (v[0] == 0x0D) {
+    // Command to the Compact (from the service box). 0D is a common data
+    // byte, so only the known commands with their exact length are accepted
+    // (03 read memory, 09 set clock, 14 read / 15 write switch byte,
+    // 11 write memory up to a 112-byte time program).
+    if (v.size() < 3)
+      return 0;
+    const uint8_t len = v[1];
+    bool ok;
+    switch (v[2]) {
+      case 0x03: ok = len == 0x04; break;
+      case 0x09: ok = len == 0x08; break;
+      case 0x14: ok = len == 0x01; break;
+      case 0x15: ok = len == 0x06; break;
+      case 0x11: ok = len >= 0x08 && len <= 0x77; break;
+      default: ok = false; break;
+    }
+    return ok ? size_t(2) + len + 1 : SIZE_MAX;
+  }
+
   if (v[0] == 0x0A || v[0] == 0x0B || v[0] == 0x0C) {
-    // Command frames from clients on the bus.
-    //  0x0A = SystaBridge / SystaWeb client (cf. SystaBridge sources)
-    //  0x0B = SystaInterface (Aqua/Solar keypad)
-    //  0x0C = SystaComfort keypad
+    // Command frames, the sync byte is the destination address:
+    //  0x0A = service box, 0x0B = Aqua, 0x0C = Comfort.
     // All share: <sync> <len> <data[len]> <chk>.
     // 0x0A: on this bus only the 4-byte len=0x01 form is legitimate
     //       (any longer "0A" sequence has historically been mid-stream
