@@ -289,8 +289,15 @@ void TableDecoder::on_display(uint8_t channel, const uint8_t *data, size_t len) 
   }
   const std::string text = line1 + line2;
 
-  std::string &logged = display_logged_[channel == 0x11 ? 1 : 0];
-  if (text != logged) {
+  const uint32_t now = millis();
+  const int ch = channel == 0x11 ? 1 : 0;
+  std::string &logged = display_logged_[ch];
+  std::string &pending = display_pending_[ch];
+  if (text != pending) {
+    pending = text;
+    display_pending_ms_[ch] = now;
+  }
+  if (text != logged && now - display_pending_ms_[ch] >= DISPLAY_LOG_STABLE_MS) {
     logged = text;
     auto trimmed = [](std::string l) {
       while (!l.empty() && l.back() == ' ')
@@ -301,7 +308,6 @@ void TableDecoder::on_display(uint8_t channel, const uint8_t *data, size_t len) 
     ESP_LOGI(TAG, "Display %02X: %s", channel, trimmed(line2).c_str());
   }
 
-  const uint32_t now = millis();
   for (auto &b : bindings_) {
     if (b.kind != DISPLAY_TEXT || b.frame != channel)
       continue;

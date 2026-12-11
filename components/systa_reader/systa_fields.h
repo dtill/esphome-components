@@ -118,6 +118,7 @@ enum FieldId : uint8_t {
   COMPACT_TWO_SET,
   COMPACT_BOILER_ERROR,
   COMPACT_OPERATING_MODE,
+  COMPACT_LEVEL,
   FIELD_COUNT
 };
 
@@ -134,6 +135,7 @@ enum EnumId : uint8_t {
   ENUM_COMFORT_OPERATING_MODE,
   ENUM_COMFORT_HEATING_LEVEL,
   ENUM_COMPACT_OPERATING_MODE,
+  ENUM_COMPACT_HEATING_LEVEL,
   ENUM_COMPACT_CONTROL_BY,
   ENUM_COUNT
 };
@@ -450,6 +452,20 @@ static const EnumText ENUM_COMPACT_OPERATING_MODE_ITEMS[] PROGMEM = {
     {15, ENUM_COMPACT_OPERATING_MODE_15, ENUM_COMPACT_OPERATING_MODE_15_DE},
 };
 
+static const char ENUM_COMPACT_HEATING_LEVEL_0[] PROGMEM = "Off";
+static const char ENUM_COMPACT_HEATING_LEVEL_0_DE[] PROGMEM = "Aus";
+static const char ENUM_COMPACT_HEATING_LEVEL_1[] PROGMEM = "Normal";
+static const char ENUM_COMPACT_HEATING_LEVEL_2[] PROGMEM = "Comfort";
+static const char ENUM_COMPACT_HEATING_LEVEL_2_DE[] PROGMEM = "Komfort";
+static const char ENUM_COMPACT_HEATING_LEVEL_3[] PROGMEM = "Reduced";
+static const char ENUM_COMPACT_HEATING_LEVEL_3_DE[] PROGMEM = "Absenken";
+static const EnumText ENUM_COMPACT_HEATING_LEVEL_ITEMS[] PROGMEM = {
+    {0, ENUM_COMPACT_HEATING_LEVEL_0, ENUM_COMPACT_HEATING_LEVEL_0_DE},
+    {1, ENUM_COMPACT_HEATING_LEVEL_1, ENUM_COMPACT_HEATING_LEVEL_1},
+    {2, ENUM_COMPACT_HEATING_LEVEL_2, ENUM_COMPACT_HEATING_LEVEL_2_DE},
+    {3, ENUM_COMPACT_HEATING_LEVEL_3, ENUM_COMPACT_HEATING_LEVEL_3_DE},
+};
+
 static const char ENUM_COMPACT_CONTROL_BY_0[] PROGMEM = "Outside temperature";
 static const char ENUM_COMPACT_CONTROL_BY_0_DE[] PROGMEM = "Außentemperatur";
 static const char ENUM_COMPACT_CONTROL_BY_1[] PROGMEM = "Room temperature";
@@ -475,6 +491,7 @@ static const EnumDef ENUMS[] PROGMEM = {
     {12, ENUM_COMFORT_OPERATING_MODE_ITEMS},
     {4, ENUM_COMFORT_HEATING_LEVEL_ITEMS},
     {16, ENUM_COMPACT_OPERATING_MODE_ITEMS},
+    {4, ENUM_COMPACT_HEATING_LEVEL_ITEMS},
     {3, ENUM_COMPACT_CONTROL_BY_ITEMS},
 };
 
@@ -714,6 +731,7 @@ static const char L_COMPACT_TV_SET[] PROGMEM = "tv_set";
 static const char L_COMPACT_TWO_SET[] PROGMEM = "two_set";
 static const char L_COMPACT_BOILER_ERROR[] PROGMEM = "boiler_error";
 static const char L_COMPACT_OPERATING_MODE[] PROGMEM = "operating_mode";
+static const char L_COMPACT_LEVEL[] PROGMEM = "level";
 static const Field COMPACT_BLOCK01[] PROGMEM = {
     // id, offset, min_total, type, flags, enum, scale, label
     {COMPACT_BLOCK01_DAY, 4, 6, BCD8, F_CLOCK, NO_ENUM, 1.0f, L_COMPACT_BLOCK01_DAY},
@@ -730,6 +748,7 @@ static const Field COMPACT_BLOCK01[] PROGMEM = {
     {COMPACT_TWO_SET, 22, 25, S16, F_TEMP, NO_ENUM, 0.1f, L_COMPACT_TWO_SET},
     {COMPACT_BOILER_ERROR, 24, 26, U8, F_HEX | F_ASSUMED, NO_ENUM, 1.0f, L_COMPACT_BOILER_ERROR},
     {COMPACT_OPERATING_MODE, 25, 27, U8, F_ENUM, ENUM_COMPACT_OPERATING_MODE, 1.0f, L_COMPACT_OPERATING_MODE},
+    {COMPACT_LEVEL, 26, 28, U8, F_ENUM, ENUM_COMPACT_HEATING_LEVEL, 1.0f, L_COMPACT_LEVEL},
 };
 
 static const FrameDef FRAMES[] PROGMEM = {
@@ -738,7 +757,7 @@ static const FrameDef FRAMES[] PROGMEM = {
     {0xFC, 0x24, 0x01, 19, AQUA_II_BLOCK01, AQUA_II_BLOCK01_TITLE},
     {0xFC, 0x0C, 0x01, 17, COMFORT_BLOCK01, COMFORT_BLOCK01_TITLE},
     {0xFC, 0x0C, 0x02, 18, COMFORT_BLOCK02, COMFORT_BLOCK02_TITLE},
-    {0xFC, 0x0D, 0x01, 14, COMPACT_BLOCK01, COMPACT_BLOCK01_TITLE},
+    {0xFC, 0x0D, 0x01, 15, COMPACT_BLOCK01, COMPACT_BLOCK01_TITLE},
 };
 static constexpr size_t FRAME_COUNT = 6;
 
@@ -767,55 +786,57 @@ static const ClockGroup GROUPS[] PROGMEM = {
 
 // Memory fields (address-based reads/writes), for the log notes
 static const char LM_0[] PROGMEM = "operating_mode";
-static const char LM_1[] PROGMEM = "ti_heat";
-static const char LM_2[] PROGMEM = "ti_comfort";
-static const char LM_3[] PROGMEM = "ti_reduced";
-static const char LM_4[] PROGMEM = "holiday_start";
-static const char LM_5[] PROGMEM = "holiday_end";
-static const char LM_6[] PROGMEM = "control_by";
-static const char LM_7[] PROGMEM = "curve_base";
-static const char LM_8[] PROGMEM = "curve_slope";
-static const char LM_9[] PROGMEM = "room_influence";
-static const char LM_10[] PROGMEM = "tv_max";
-static const char LM_11[] PROGMEM = "prop_band";
-static const char LM_12[] PROGMEM = "reset_time";
-static const char LM_13[] PROGMEM = "heat_limit";
-static const char LM_14[] PROGMEM = "heat_limit_reduced";
-static const char LM_15[] PROGMEM = "frost_ta";
-static const char LM_16[] PROGMEM = "preheat_time";
-static const char LM_17[] PROGMEM = "room_offset";
-static const char LM_18[] PROGMEM = "ww_normal";
-static const char LM_19[] PROGMEM = "ww_high";
-static const char LM_20[] PROGMEM = "ww_diff";
-static const char LM_21[] PROGMEM = "next_service";
-static const char LM_22[] PROGMEM = "phone";
+static const char LM_1[] PROGMEM = "return_mode";
+static const char LM_2[] PROGMEM = "ti_heat";
+static const char LM_3[] PROGMEM = "ti_comfort";
+static const char LM_4[] PROGMEM = "ti_reduced";
+static const char LM_5[] PROGMEM = "holiday_start";
+static const char LM_6[] PROGMEM = "holiday_end";
+static const char LM_7[] PROGMEM = "control_by";
+static const char LM_8[] PROGMEM = "curve_base";
+static const char LM_9[] PROGMEM = "curve_slope";
+static const char LM_10[] PROGMEM = "room_influence";
+static const char LM_11[] PROGMEM = "tv_max";
+static const char LM_12[] PROGMEM = "prop_band";
+static const char LM_13[] PROGMEM = "reset_time";
+static const char LM_14[] PROGMEM = "heat_limit";
+static const char LM_15[] PROGMEM = "heat_limit_reduced";
+static const char LM_16[] PROGMEM = "frost_ta";
+static const char LM_17[] PROGMEM = "preheat_time";
+static const char LM_18[] PROGMEM = "room_offset";
+static const char LM_19[] PROGMEM = "ww_normal";
+static const char LM_20[] PROGMEM = "ww_high";
+static const char LM_21[] PROGMEM = "ww_diff";
+static const char LM_22[] PROGMEM = "next_service";
+static const char LM_23[] PROGMEM = "phone";
 static const MemField MEM_FIELDS[] PROGMEM = {
     // device, address, type, size, flags, enum, scale, label
     {0x0D, 0x0001, U8, 1, F_ENUM, ENUM_COMPACT_OPERATING_MODE, 1.0f, LM_0},
-    {0x0D, 0x0004, U16, 2, 0, NO_ENUM, 0.1f, LM_1},
-    {0x0D, 0x0006, U16, 2, 0, NO_ENUM, 0.1f, LM_2},
-    {0x0D, 0x0008, U16, 2, 0, NO_ENUM, 0.1f, LM_3},
-    {0x0D, 0x000A, U16, 2, F_DAYS, NO_ENUM, 1.0f, LM_4},
-    {0x0D, 0x000C, U16, 2, F_DAYS, NO_ENUM, 1.0f, LM_5},
-    {0x0D, 0x000E, U8, 1, F_ENUM, ENUM_COMPACT_CONTROL_BY, 1.0f, LM_6},
-    {0x0D, 0x000F, U16, 2, 0, NO_ENUM, 0.1f, LM_7},
-    {0x0D, 0x0011, U16, 2, 0, NO_ENUM, 0.1f, LM_8},
-    {0x0D, 0x0013, U8, 1, 0, NO_ENUM, 0.1f, LM_9},
-    {0x0D, 0x0014, U16, 2, 0, NO_ENUM, 0.1f, LM_10},
-    {0x0D, 0x0016, U8, 1, 0, NO_ENUM, 0.1f, LM_11},
-    {0x0D, 0x0017, U8, 1, 0, NO_ENUM, 1.0f, LM_12},
-    {0x0D, 0x001C, S16, 2, 0, NO_ENUM, 0.1f, LM_13},
-    {0x0D, 0x001E, S16, 2, 0, NO_ENUM, 0.1f, LM_14},
-    {0x0D, 0x0020, S16, 2, 0, NO_ENUM, 0.1f, LM_15},
-    {0x0D, 0x0022, U8, 1, 0, NO_ENUM, 1.0f, LM_16},
-    {0x0D, 0x0023, S8, 1, 0, NO_ENUM, 0.1f, LM_17},
-    {0x0D, 0x0180, U16, 2, 0, NO_ENUM, 0.1f, LM_18},
-    {0x0D, 0x0182, U16, 2, 0, NO_ENUM, 0.1f, LM_19},
-    {0x0D, 0x0184, U8, 1, 0, NO_ENUM, 0.1f, LM_20},
-    {0x0D, 0x01F5, U16, 2, 0, NO_ENUM, 1.0f, LM_21},
-    {0x0D, 0x01F7, STR, 16, 0, NO_ENUM, 1.0f, LM_22},
+    {0x0D, 0x0002, U8, 1, F_ENUM, ENUM_COMPACT_OPERATING_MODE, 1.0f, LM_1},
+    {0x0D, 0x0004, U16, 2, 0, NO_ENUM, 0.1f, LM_2},
+    {0x0D, 0x0006, U16, 2, 0, NO_ENUM, 0.1f, LM_3},
+    {0x0D, 0x0008, U16, 2, 0, NO_ENUM, 0.1f, LM_4},
+    {0x0D, 0x000A, U16, 2, F_DAYS, NO_ENUM, 1.0f, LM_5},
+    {0x0D, 0x000C, U16, 2, F_DAYS, NO_ENUM, 1.0f, LM_6},
+    {0x0D, 0x000E, U8, 1, F_ENUM, ENUM_COMPACT_CONTROL_BY, 1.0f, LM_7},
+    {0x0D, 0x000F, U16, 2, 0, NO_ENUM, 0.1f, LM_8},
+    {0x0D, 0x0011, U16, 2, 0, NO_ENUM, 0.1f, LM_9},
+    {0x0D, 0x0013, U8, 1, 0, NO_ENUM, 0.1f, LM_10},
+    {0x0D, 0x0014, U16, 2, 0, NO_ENUM, 0.1f, LM_11},
+    {0x0D, 0x0016, U8, 1, 0, NO_ENUM, 0.1f, LM_12},
+    {0x0D, 0x0017, U8, 1, 0, NO_ENUM, 1.0f, LM_13},
+    {0x0D, 0x001C, S16, 2, 0, NO_ENUM, 0.1f, LM_14},
+    {0x0D, 0x001E, S16, 2, 0, NO_ENUM, 0.1f, LM_15},
+    {0x0D, 0x0020, S16, 2, 0, NO_ENUM, 0.1f, LM_16},
+    {0x0D, 0x0022, U8, 1, 0, NO_ENUM, 1.0f, LM_17},
+    {0x0D, 0x0023, S8, 1, 0, NO_ENUM, 0.1f, LM_18},
+    {0x0D, 0x0180, U16, 2, 0, NO_ENUM, 0.1f, LM_19},
+    {0x0D, 0x0182, U16, 2, 0, NO_ENUM, 0.1f, LM_20},
+    {0x0D, 0x0184, U8, 1, 0, NO_ENUM, 0.1f, LM_21},
+    {0x0D, 0x01F5, U16, 2, 0, NO_ENUM, 1.0f, LM_22},
+    {0x0D, 0x01F7, STR, 16, 0, NO_ENUM, 1.0f, LM_23},
 };
-static constexpr size_t MEM_FIELD_COUNT = 23;
+static constexpr size_t MEM_FIELD_COUNT = 24;
 
 }  // namespace fields
 }  // namespace systa_reader

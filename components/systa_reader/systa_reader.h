@@ -39,6 +39,8 @@ public:
   void set_log_invalid(bool v) { log_invalid_ = v; }
   void set_sensor_fault_as_nan(bool v) { sensor_fault_as_nan_ = v; }
   void set_german(bool v) { table_.set_german(v); }
+  // controller restarts seen on the bus since the ESP started (counted here)
+  void set_restarts_sensor(sensor::Sensor *s) { restarts_sensor_ = s; }
 
   // table-driven fields (kinds.py: field_num / group_num)
   void add_field_sensor(uint8_t field, sensor::Sensor *s) { table_.add_sensor(field, s); }
@@ -162,6 +164,11 @@ private:
   // (tx_buffer_size 512 incl. prefix), longer lines get truncated.
   static constexpr size_t kSkippedFlushCap = 128;
   void flush_skipped_(const char *reason);
+  // Controller restart: "0F/10/11 02 05 FF" is sent for ~5 s after power-on
+  // (seen on Compact II 1.10.1, never in normal operation). The first status
+  // frame per source after it carries start-up values (TI = setpoint, setpoints
+  // 0) and is not decoded. Returns true if the frame is to be skipped.
+  bool restart_filter_(const std::vector<uint8_t> &frame);
 
   // Emit a labeled ESP_LOGV line ("FC HEX:", "Cmd HEX:", "Display HEX:", …)
   // for any frame >= 4 bytes. Used both for live bus traffic and for
@@ -179,6 +186,12 @@ private:
   // Test-Injector
   std::vector<std::string> test_data_hex_{};
   uint32_t last_inject_ms_{0};
+  static constexpr uint32_t RESTART_WINDOW_MS = 30 * 1000;
+  bool restart_active_{false};
+  uint32_t restart_ms_{0};
+  std::vector<uint8_t> restart_seen_;  // sources whose first frame was skipped
+  sensor::Sensor *restarts_sensor_{nullptr};
+  uint32_t restarts_{0};
   static std::vector<uint8_t> hex_to_bytes_(const std::string &hex);
   void inject_test_frames_();
 

@@ -275,6 +275,11 @@ sensor:
   #   kind: compact_boiler_error  # meaning not confirmed (FF or 00 = no error)
   #   name: "Compact boiler error code"
 
+  # ---------- Reader (counted by the ESP, not sent by the heating) ----------
+  # - platform: systa_reader
+  #   kind: restarts_detected       # controller restarts seen on the bus since the ESP started
+  #   name: "Systa restarts detected"
+
 text_sensor:
   # ---------- Aqua ----------
   - platform: systa_reader

@@ -21,6 +21,9 @@ class TableDecoder {
   static constexpr uint32_t REPUBLISH_MS = 60 * 1000;
   // display text changes are published at most this often
   static constexpr uint32_t DISPLAY_MIN_INTERVAL_MS = 5 * 60 * 1000;
+  // display text is logged at INFO only after it stayed the same this long
+  // (the Comfort room temperature flickers between two values every second)
+  static constexpr uint32_t DISPLAY_LOG_STABLE_MS = 10 * 1000;
 
   void add_sensor(uint8_t field, sensor::Sensor *s) { add_(field, NUMBER, s); }
   void add_text_sensor(uint8_t field, text_sensor::TextSensor *s) { add_(field, TEXT, s); }
@@ -62,6 +65,8 @@ class TableDecoder {
   bool aqua_ii_seen_{false};
   bool german_{false};
   std::string display_logged_[2];  // last text logged at INFO, channel 0F / 11
+  std::string display_pending_[2];  // current text, waiting to be stable
+  uint32_t display_pending_ms_[2]{0, 0};
 };
 
 }  // namespace systa_reader

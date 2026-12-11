@@ -10,6 +10,8 @@ namespace systa_reader {
 static const char *const TAG = "systa_reader";
 
 void SystaReader::setup() {
+  if (restarts_sensor_ != nullptr)
+    restarts_sensor_->publish_state(0);
   if ((enabled_mask_ & DEV_EXPRESSO_II) && !expresso_ii_)
     expresso_ii_ = new Expresso2Decoder(*this);
   // future:
@@ -110,9 +112,10 @@ void SystaReader::loop() {
         frames_done++;
         continue;
       }
-      if (cur_[0] == 0xFC || cur_[0] == 0xFD)
+      const bool skip = restart_filter_(cur_);
+      if ((cur_[0] == 0xFC || cur_[0] == 0xFD) && !skip)
         table_.on_frame(cur_, sensor_fault_as_nan_);
-      if (cur_[0] == 0xFC) {
+      if (cur_[0] == 0xFC && !skip) {
         // payload for device decoders
         std::vector<uint8_t> payload(cur_.begin() + 4, cur_.end() - 1);
         route_fc_frame_to_device_(cur_, payload, hex);
@@ -265,6 +268,35 @@ void SystaReader::log_frame_hex_(const std::vector<uint8_t> &frame,
 #endif
 }
 
+bool SystaReader::restart_filter_(const std::vector<uint8_t> &frame) {
+  const uint32_t now = millis();
+  if (frame.size() == 5 && (frame[0] >= 0x0F && frame[0] <= 0x11) && frame[1] == 0x02 && frame[2] == 0x05 &&
+      frame[3] == 0xFF) {
+    if (!restart_active_) {
+      ESP_LOGI(TAG, "Controller restart detected (display reset %02X 02 05 FF)", frame[0]);
+      restart_seen_.clear();
+      restarts_++;
+      if (restarts_sensor_ != nullptr)
+        restarts_sensor_->publish_state(restarts_);
+    }
+    restart_active_ = true;
+    restart_ms_ = now;
+    return false;
+  }
+  if (!restart_active_ || frame[0] != 0xFC || frame.size() < 4)
+    return false;
+  if (now - restart_ms_ > RESTART_WINDOW_MS) {
+    restart_active_ = false;
+    return false;
+  }
+  for (uint8_t s : restart_seen_)
+    if (s == frame[2])
+      return false;
+  restart_seen_.push_back(frame[2]);
+  ESP_LOGI(TAG, "First status frame of %02X after restart not decoded (start-up values)", frame[2]);
+  return true;
+}
+
 void SystaReader::flush_skipped_(const char *reason) {
   if (skipped_.empty())
     return;
@@ -374,10 +406,11 @@ void SystaReader::inject_test_frames_() {
     publish_hex_all(hex);
 
     // 5) Gerätespezifisch routen (wie echte Frames)
-    if (frame[0] == 0xFC || frame[0] == 0xFD)
+    const bool skip = restart_filter_(frame);
+    if ((frame[0] == 0xFC || frame[0] == 0xFD) && !skip)
       table_.on_frame(frame, sensor_fault_as_nan_);
     std::vector<uint8_t> payload;
-    if (frame[0] == 0xFC) {
+    if (frame[0] == 0xFC && !skip) {
       if (frame.size() >= 5)
         payload.assign(frame.begin() + 4, frame.end() - 1);
       route_fc_frame_to_device_(frame, payload, hex);

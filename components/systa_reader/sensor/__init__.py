@@ -13,7 +13,12 @@ CONF_KIND = "kind"
 EXPRESSO_II_RAW_OFFSETS = [18, 28, 30, 32, 35, 36, 37, 38, 42, 44, 46, 48]
 _EXPRESSO_II_RAW_KINDS = [f"expresso_ii_raw_{o}" for o in EXPRESSO_II_RAW_OFFSETS]
 
+# Counted by the reader itself (not sent by any controller): restarts of a
+# controller seen on the bus since the ESP started.
+RESTARTS_KIND = "restarts_detected"
+
 KIND = cv.one_of(
+    RESTARTS_KIND,
     # EXPRESSO-II
     "expresso_ii_ta","expresso_ii_two","expresso_ii_tkw","expresso_ii_tsp",
     "expresso_ii_two_s","expresso_ii_tsp_s","expresso_ii_dfl_tw",
@@ -35,6 +40,12 @@ def _table_kind(k):
 
 def _defaults(config):
     """unit, accuracy, device and state class from kinds.py unless set in the YAML."""
+    if str(config.get(CONF_KIND, "")).lower() == RESTARTS_KIND:
+        config = config.copy()
+        config.setdefault("accuracy_decimals", 0)
+        config.setdefault("state_class", "total_increasing")
+        config.setdefault("icon", "mdi:restart")
+        return config
     v = _table_kind(config.get(CONF_KIND, ""))
     if v and v["defaults"]:
         config = config.copy()
@@ -52,6 +63,9 @@ async def to_code(config):
     parent = await cg.get_variable(config[CONF_PARENT_ID])
     s = await sensor.new_sensor(config)
     k = config[CONF_KIND]
+    if k == RESTARTS_KIND:
+        cg.add(parent.set_restarts_sensor(s))
+        return
     v = _table_kind(k)
     if v:
         cg.add(parent.add_field_sensor(v["field_num"], s))

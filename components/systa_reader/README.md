@@ -301,6 +301,11 @@ sensor:
   #   kind: compact_boiler_error  # meaning not confirmed (FF or 00 = no error)
   #   name: "Compact boiler error code"
 
+  # ---------- Reader (counted by the ESP, not sent by the heating) ----------
+  # - platform: systa_reader
+  #   kind: restarts_detected       # controller restarts seen on the bus since the ESP started
+  #   name: "Systa restarts detected"
+
 text_sensor:
   # ---------- Aqua ----------
   - platform: systa_reader
@@ -507,7 +512,7 @@ long-term use set `level: DEBUG` or lower.
 | Level | Output |
 |---|---|
 | `VERBOSE` | Raw frames (`Aqua Status        HEX:` (FC), `Aqua FW            HEX:` (FD 05 AA), `Aqua Reply` (FD), `Cmd to Aqua`, `Display Content` (text), `Display Glyphs` (custom LCD characters), `Display Setting`, …; device name by address, labels padded so the hex lines up). Short known frames end with their meaning in brackets, e.g. `Aqua FW            HEX: FD05AA0B020F0038 (FW 2.15.0)` or `Cmd to Aqua        HEX: 0B0909554852161111122684 (set clock 11.12.2026, 16:11)`. Also skipped bytes (`SKIP HEX`, `REJECT HEX`), sensor fault warnings |
-| `INFO` | Decoded values per frame (Aqua, Aqua II, Comfort, Compact: every field by its protocol name, e.g. `AQUA block01: tsa=46.2 ...`, whenever a sensor of that frame is published, at least every 60 s), firmware version changes, display content changes (`Display 0F:` / `Display 11:`, two lines) |
+| `INFO` | Decoded values per frame (Aqua, Aqua II, Comfort, Compact: every field by its protocol name, e.g. `AQUA block01: tsa=46.2 ...`, whenever a sensor of that frame is published, at least every 60 s), firmware version changes, display content changes (`Display 0F:` / `Display 11:`, two lines, once the text held 10 s) |
 | `ERROR` | `Checksum invalid (got .., expected ..)` if `log_invalid` is on |
 
 ## Frame validation
@@ -515,6 +520,18 @@ long-term use set `level: DEBUG` or lower.
 Every frame is logged raw first. Frames with a bad checksum are then dropped:
 they never reach a decoder, so sensors keep their last valid value and broken
 text does not end up in a display text sensor.
+
+After a controller restart the first status frame carries start-up values
+(room temperature = setpoint, setpoints 0). The reader recognizes the restart
+by the display reset `0F 02 05 FF` / `11 02 05 FF` the controller sends for
+about 5 s after power-on (seen on the Compact II), logs `Controller restart
+detected` at INFO and does not decode the first status frame per device in
+the following 30 s.
+
+The optional sensor `kind: restarts_detected` counts these restarts. The value
+is not sent by the heating, the reader counts it itself: it starts at 0 when
+the ESP starts and goes up by one per detected controller restart (e.g. after
+a power failure).
 
 A text sensor with `mode: raw` and `filter: all` is the exception. It shows all
 frames, including broken ones, and is only compiled in at logger level
@@ -613,7 +630,9 @@ display text from channel `0F` (only with an operating unit). Besides the kinds
 in the example above: `compact_operating_mode` / `compact_operating_mode_text`
 (Auto1, Auto2, Auto3, Heat, Comfort, Reduced, Summer, Off, Party, External
 reduced, Screed drying, Holiday, Manual, Test, Chimney sweep, External manual),
-`compact_boiler_error` and `compact_display_text`. Old names stay valid:
+`compact_level` / `compact_level_text` (heating level the circuit runs on: Off,
+Normal, Comfort, Reduced), `compact_boiler_error` and `compact_display_text`.
+Old names stay valid:
 
 | Old kind | New kind |
 |---|---|
