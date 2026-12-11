@@ -94,7 +94,7 @@ CONFIG_SCHEMA = cv.Schema({
     cv.Optional(CONF_SENSOR_FAULT_AS_NAN, default=False): cv.boolean,
     # language of the text sensors (operating modes, states, errors)
     cv.Optional(CONF_LANGUAGE, default="en"): cv.one_of("en", "de", lower=True),
-    # only Expresso II still needs it; the other devices are decoded from tables
+    # no longer needed (all devices are decoded from tables); old values stay accepted
     cv.Optional(CONF_DEVICES, default=[]): cv.ensure_list(SYSTA_DEVICE),
     cv.Optional(CONF_TEST_DATA): cv.ensure_list(cv.All(cv.string, _validate_test_data)),
 }).extend(cv.COMPONENT_SCHEMA)

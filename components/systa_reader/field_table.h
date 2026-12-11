@@ -87,6 +87,7 @@ struct ClockGroup {
   uint8_t members[6];  // FieldIds in output order
   const char *format;  // printf format, one %02u per member (PROGMEM)
   const char *label;   // name for the INFO log line (PROGMEM)
+  uint8_t style;       // 0 = printf format, 1 = days since 2000 + minutes -> "DD.MM hh:mm"
 };
 
 inline Field load_field(const Field *table, size_t i) {

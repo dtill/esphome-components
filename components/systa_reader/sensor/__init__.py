@@ -7,24 +7,12 @@ from ..kinds import KINDS, ALIASES
 CONF_PARENT_ID = "systa_reader_id"
 CONF_KIND = "kind"
 
-# EXPRESSO-II: registers that are not identified yet, named after their frame
-# offset. Deliberately unit-less. Offset 32 is read as s16, the rest as u16;
-# all scaled by 1/10.
-EXPRESSO_II_RAW_OFFSETS = [18, 28, 30, 32, 35, 36, 37, 38, 42, 44, 46, 48]
-_EXPRESSO_II_RAW_KINDS = [f"expresso_ii_raw_{o}" for o in EXPRESSO_II_RAW_OFFSETS]
-
 # Counted by the reader itself (not sent by any controller): restarts of a
 # controller seen on the bus since the ESP started.
 RESTARTS_KIND = "restarts_detected"
 
 KIND = cv.one_of(
     RESTARTS_KIND,
-    # EXPRESSO-II
-    "expresso_ii_ta","expresso_ii_two","expresso_ii_tkw","expresso_ii_tsp",
-    "expresso_ii_two_s","expresso_ii_tsp_s","expresso_ii_dfl_tw",
-    "expresso_ii_dfl_hz1","expresso_ii_dfl_hz2",
-    "expresso_ii_pk","expresso_ii_p_sp",
-    *_EXPRESSO_II_RAW_KINDS,
     # table-driven kinds (generated from the .ksy) and their old names
     *[k for k, v in KINDS.items() if v["platform"] == "sensor"],
     *[a for a, k in ALIASES.items() if KINDS[k]["platform"] == "sensor"],
@@ -70,16 +58,3 @@ async def to_code(config):
     if v:
         cg.add(parent.add_field_sensor(v["field_num"], s))
         return
-    if k == "expresso_ii_ta":       cg.add(parent.set_expresso_ii_ta_sensor(s))
-    elif k == "expresso_ii_two":    cg.add(parent.set_expresso_ii_two_sensor(s))
-    elif k == "expresso_ii_pk":     cg.add(parent.set_expresso_ii_pk_sensor(s))
-    elif k == "expresso_ii_tkw":    cg.add(parent.set_expresso_ii_tkw_sensor(s))
-    elif k == "expresso_ii_tsp":    cg.add(parent.set_expresso_ii_tsp_sensor(s))
-    elif k == "expresso_ii_two_s":  cg.add(parent.set_expresso_ii_two_s_sensor(s))
-    elif k == "expresso_ii_tsp_s":  cg.add(parent.set_expresso_ii_tsp_s_sensor(s))
-    elif k == "expresso_ii_dfl_tw": cg.add(parent.set_expresso_ii_dfl_tw_sensor(s))
-    elif k == "expresso_ii_dfl_hz1":cg.add(parent.set_expresso_ii_dfl_hz1_sensor(s))
-    elif k == "expresso_ii_dfl_hz2":cg.add(parent.set_expresso_ii_dfl_hz2_sensor(s))
-    elif k == "expresso_ii_p_sp":   cg.add(parent.set_expresso_ii_p_sp_sensor(s))
-    elif k.startswith("expresso_ii_raw_"):
-        cg.add(parent.set_expresso_ii_raw_sensor(int(k.rsplit("_", 1)[1]), s))

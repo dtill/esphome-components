@@ -1,6 +1,5 @@
 #include "systa_reader.h"
 #include "esphome/core/log.h"
-#include "expresso_ii.h"
 #include "frame_note.h"
 #include <cmath>
 
@@ -12,11 +11,6 @@ static const char *const TAG = "systa_reader";
 void SystaReader::setup() {
   if (restarts_sensor_ != nullptr)
     restarts_sensor_->publish_state(0);
-  if ((enabled_mask_ & DEV_EXPRESSO_II) && !expresso_ii_)
-    expresso_ii_ = new Expresso2Decoder(*this);
-  // future:
-  // if ((enabled_mask_ & DEV_SOLAR) && !solar_) solar_ = new
-  // SolarDecoder(*this);
 }
 
 void SystaReader::loop() {
@@ -147,17 +141,10 @@ void SystaReader::route_fc_frame_to_device_(const std::vector<uint8_t> &frame,
   if (frame.size() < 4 || frame[0] != 0xFC)
     return;
   const uint8_t f2 = frame[2];
-  const uint8_t f3 = frame[3];
   // raw hex per source address (text_sensor mode: raw, filter: aqua)
   for (auto &e : sinks_source_)
     if (e.address == f2)
       e.sink->publish_frame_hex(hex);
-  // EXPRESSO_II: FC .. 14 01
-  if ((enabled_mask_ & DEV_EXPRESSO_II) && f2 == 0x14 && f3 == 0x01 &&
-      expresso_ii_) {
-    expresso_ii_->on_fc_frame(frame, payload, hex);
-  }
-  // (future devices: add more blocks like above)
 }
 
 // Firmware-version announce: FD 05 AA <addr> <major> <minor> <patch> <chk>
@@ -169,9 +156,6 @@ void SystaReader::route_version_frame_(const std::vector<uint8_t> &frame) {
   const uint8_t addr = frame[3];
   const size_t v = frame[1] == 0x0A ? 6 : 4;
   table_.on_version(addr, frame[v], frame[v + 1], frame[v + 2]);
-  if (addr == 0x14 && (enabled_mask_ & DEV_EXPRESSO_II) && expresso_ii_) {
-    expresso_ii_->on_fd_version_frame(frame[v], frame[v + 1], frame[v + 2]);
-  }
 }
 
 // Display text frames: 0F 22 04 00 (Aqua, Compact, Comfort up to 1.32.1) or
@@ -303,29 +287,6 @@ void SystaReader::flush_skipped_(const char *reason) {
   ESP_LOGV(TAG, "SKIP HEX (%s, %u bytes): %s", reason,
            (unsigned) skipped_.size(), to_hex_(skipped_).c_str());
   skipped_.clear();
-}
-
-float SystaReader::temp_u16(const char *tag, const char *name,
-                            uint16_t raw) const {
-  const float value = raw / 10.0f;
-  return raw >= 0xFE00 ? temp_fault_(tag, name, value, raw) : value;
-}
-
-float SystaReader::temp_s16(const char *tag, const char *name,
-                            int16_t raw) const {
-  const float value = raw / 10.0f;
-  return (raw <= -300 || raw >= 0x7F00)
-             ? temp_fault_(tag, name, value, uint16_t(raw))
-             : value;
-}
-
-float SystaReader::temp_fault_(const char *tag, const char *name, float value,
-                               uint16_t raw) const {
-#if ESPHOME_LOG_LEVEL >= ESPHOME_LOG_LEVEL_VERBOSE
-  ESP_LOGW(tag, "%s = %.1f °C (raw %04X): Fühler fehlt oder defekt?", name,
-           value, raw);
-#endif
-  return sensor_fault_as_nan_ ? NAN : value;
 }
 
 uint8_t SystaReader::checksum_twos_complement_(const std::vector<uint8_t> &v) {

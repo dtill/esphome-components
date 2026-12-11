@@ -19,7 +19,6 @@ _FILTER_ONE = cv.one_of("all", "aqua", "aqua_ii", "modula", "espresso", "express
 FILTER = cv.Any(_FILTER_ONE, cv.All(cv.ensure_list(_FILTER_ONE), cv.Length(min=1)))
 
 FIELD_KIND = cv.one_of(
-    "expresso_ii_timestamp", "expresso_ii_fw_version",
     # table-driven kinds (generated from the .ksy) and their old names
     *[k for k, v in KINDS.items() if v["platform"] == "text_sensor"],
     *[a for a, k in ALIASES.items() if KINDS[k]["platform"] == "text_sensor"],
@@ -31,7 +30,8 @@ FIELD_KIND = cv.one_of(
 _DISPLAY_CHANNELS = {"display_0f": [0x0F], "display_comfort": [0x0F, 0x11]}
 
 # raw sink filter -> FC source address
-_SOURCE = {"aqua": 0x0B, "aqua_ii": 0x24, "comfort": 0x0C, "compact": 0x0D, "palletti_ii": 0x0C, "espresso": 0x0C, "modula": 0x0C}
+_SOURCE = {"aqua": 0x0B, "aqua_ii": 0x24, "comfort": 0x0C, "compact": 0x0D, "expresso_ii": 0x14,
+           "palletti_ii": 0x0C, "espresso": 0x0C, "modula": 0x0C}
 
 
 def _table_kind(k):
@@ -68,8 +68,6 @@ async def to_code(config):
         f = config[CONF_FILTER]
         if f in _SOURCE:
             cg.add(parent.add_sink_source(_SOURCE[f], var))
-        elif f == "expresso_ii":
-            cg.add(parent.add_sink_expresso_ii(var))
         elif f == "all":
             cg.add(parent.add_sink_all(var))
         else:
@@ -88,9 +86,6 @@ async def to_code(config):
         elif v and v.get("special") in _DISPLAY_CHANNELS:
             for channel in _DISPLAY_CHANNELS[v["special"]]:
                 cg.add(parent.add_display_text_sensor(channel, var))
-        elif k == "expresso_ii_timestamp":
-            cg.add(parent.set_expresso_ii_timestamp_text_sensor(var))
-        elif k == "expresso_ii_fw_version":
-            cg.add(parent.set_expresso_ii_fw_version_text_sensor(var))
+
 
 

@@ -114,3 +114,34 @@ compact:
     block01.boiler_error: {legacy: [compact_status_code]}
     block01.days: {skip: true}      # same date as the clock
     block01.minutes: {skip: true}   # same time as the clock
+
+expresso_ii:
+  address: 0x14
+  extra:
+    fw_version: {platform: text_sensor, source: version}
+  fields:
+    status.clock: {kind: expresso_ii_timestamp}
+    status.tkw_avg_raw: {legacy: [expresso_ii_ta]}         # old name "TA", same offset
+    status.tww_raw: {legacy: [expresso_ii_two]}
+    status.vkw_raw: {legacy: [expresso_ii_dfl_tw]}
+    status.vsp_raw: {legacy: [expresso_ii_raw_18]}
+    status.dhw_setpoint_raw: {legacy: [expresso_ii_two_s]}
+    status.flow_hw1_raw: {legacy: [expresso_ii_dfl_hz1]}
+    status.flow_hw2_raw: {legacy: [expresso_ii_dfl_hz2]}
+    status.tank_setpoint_raw: {legacy: [expresso_ii_tsp_s]}
+    status.boiler_pump: {legacy: [expresso_ii_pk]}
+    status.tank_pump_act: {legacy: [expresso_ii_p_sp]}
+    status.draw_flow_max_raw: {legacy: [expresso_ii_raw_48]}
+  # old kinds of bytes without a known meaning: frame offset, type, scale as
+  # the previous decoder read them; published without unit
+  raw:
+    expresso_ii_raw_28: {offset: 28, type: u2, scale: 0.1}
+    expresso_ii_raw_30: {offset: 30, type: u2, scale: 0.1}
+    expresso_ii_raw_32: {offset: 32, type: s2, scale: 0.1}
+    expresso_ii_raw_35: {offset: 35, type: u1}
+    expresso_ii_raw_36: {offset: 36, type: u1}
+    expresso_ii_raw_37: {offset: 37, type: u1}
+    expresso_ii_raw_38: {offset: 38, type: u2, scale: 0.1}
+    expresso_ii_raw_42: {offset: 42, type: u2, scale: 0.1}
+    expresso_ii_raw_44: {offset: 44, type: u2, scale: 0.1}
+    expresso_ii_raw_46: {offset: 46, type: u2, scale: 0.1}

@@ -11,7 +11,6 @@
 namespace esphome {
 namespace systa_reader {
 
-class Expresso2Decoder;
 
 class SystaReader : public uart::UARTDevice, public Component {
 public:
@@ -67,86 +66,14 @@ public:
   void add_sink_all(HexSink *s) { sinks_all_.push_back(s); }
   // FC frames with this source address (0B Aqua, ...), after the checksum check
   void add_sink_source(uint8_t address, HexSink *s) { sinks_source_.push_back({address, s}); }
-  void add_sink_expresso_ii(HexSink *s) { sinks_expresso_ii_.push_back(s); }
-
-  friend class Expresso2Decoder;
-
-  // setters (werden von Subplatforms aufgerufen)
-
-  // EXPRESSO-II: frame offsets of the registers that are not identified yet.
-  // Explicit table rather than a stride, because the widths differ: most are
-  // u16, [32] is signed and [35] is a single byte. The decoder owns the
-  // per-offset width; this is only the addressing.
-  static constexpr int kExpresso2RawOffsets[] = {18, 28, 30, 32, 35, 36,
-                                                 37, 38, 42, 44, 46, 48};
-  static constexpr int kExpresso2RawCount =
-      sizeof(kExpresso2RawOffsets) / sizeof(kExpresso2RawOffsets[0]);
-  static int expresso_ii_raw_index(int off) {
-    for (int i = 0; i < kExpresso2RawCount; i++)
-      if (kExpresso2RawOffsets[i] == off)
-        return i;
-    return -1;
-  }
-
-  // EXPRESSO-II numeric
-  void set_expresso_ii_ta_sensor(sensor::Sensor *s) { expresso_ii_ta_ = s; }
-  void set_expresso_ii_tkw_sensor(sensor::Sensor *s) { expresso_ii_tkw_ = s; }
-  void set_expresso_ii_tsp_sensor(sensor::Sensor *s) { expresso_ii_tsp_ = s; }
-  void set_expresso_ii_tsp_s_sensor(sensor::Sensor *s) { expresso_ii_tsp_s_ = s; }
-  void set_expresso_ii_two_s_sensor(sensor::Sensor *s) { expresso_ii_two_s_ = s; }
-  void set_expresso_ii_dfl_tw_sensor(sensor::Sensor *s) { expresso_ii_dfl_tw_ = s; }
-  void set_expresso_ii_dfl_hz1_sensor(sensor::Sensor *s) { expresso_ii_dfl_hz1_ = s; }
-  void set_expresso_ii_dfl_hz2_sensor(sensor::Sensor *s) { expresso_ii_dfl_hz2_ = s; }
-  void set_expresso_ii_p_sp_sensor(sensor::Sensor *s) { expresso_ii_p_sp_ = s; }
-  void set_expresso_ii_two_sensor(sensor::Sensor *s) { expresso_ii_two_ = s; }
-  void set_expresso_ii_pk_sensor(sensor::Sensor *s) { expresso_ii_pk_ = s; }
-  void set_expresso_ii_raw_sensor(int off, sensor::Sensor *s) {
-    const int i = expresso_ii_raw_index(off);
-    if (i >= 0)
-      expresso_ii_raw_[i] = s;
-  }
-  // EXPRESSO-II text
-  void set_expresso_ii_timestamp_text_sensor(text_sensor::TextSensor *t) { expresso_ii_timestamp_ = t; }
-  void set_expresso_ii_fw_version_text_sensor(text_sensor::TextSensor *t) { expresso_ii_fw_version_ = t; }
-
-  inline void pub_expresso_ii_ta(float v) { if (expresso_ii_ta_) expresso_ii_ta_->publish_state(v);}
-  inline void pub_expresso_ii_tkw(float v) { if (expresso_ii_tkw_) expresso_ii_tkw_->publish_state(v);}
-  inline void pub_expresso_ii_tsp(float v) { if (expresso_ii_tsp_) expresso_ii_tsp_->publish_state(v);}
-  inline void pub_expresso_ii_tsp_s(float v) { if (expresso_ii_tsp_s_) expresso_ii_tsp_s_->publish_state(v);}
-  inline void pub_expresso_ii_two_s(float v) { if (expresso_ii_two_s_) expresso_ii_two_s_->publish_state(v);}
-  inline void pub_expresso_ii_dfl_tw(float v) { if (expresso_ii_dfl_tw_) expresso_ii_dfl_tw_->publish_state(v);}
-  inline void pub_expresso_ii_dfl_hz1(float v) { if (expresso_ii_dfl_hz1_) expresso_ii_dfl_hz1_->publish_state(v);}
-  inline void pub_expresso_ii_dfl_hz2(float v) { if (expresso_ii_dfl_hz2_) expresso_ii_dfl_hz2_->publish_state(v);}
-  inline void pub_expresso_ii_p_sp(float v) { if (expresso_ii_p_sp_) expresso_ii_p_sp_->publish_state(v);}
-  inline void pub_expresso_ii_two(float v) { if (expresso_ii_two_) expresso_ii_two_->publish_state(v);}
-  inline void pub_expresso_ii_pk(float v) { if (expresso_ii_pk_) expresso_ii_pk_->publish_state(v);}
-  inline void pub_expresso_ii_raw(int off, float v) {
-    const int i = expresso_ii_raw_index(off);
-    if (i >= 0 && expresso_ii_raw_[i])
-      expresso_ii_raw_[i]->publish_state(v);
-  }
-  inline void pub_expresso_ii_timestamp(const std::string &s) { if (expresso_ii_timestamp_) expresso_ii_timestamp_->publish_state(s);}
-  inline void pub_expresso_ii_fw_version(const std::string &s) { if (expresso_ii_fw_version_) expresso_ii_fw_version_->publish_state(s);}
 
   // General setters
   bool log_invalid() const { return log_invalid_; }
 
-  // Temperatur (raw / 10) für die Decoder. Fühler-Fehlerwerte (fehlender oder
-  // defekter Fühler) werden bei jedem Frame als ESP_LOGW gemeldet (nur bei
-  // VERBOSE) und mit sensor_fault_as_nan als NaN zurückgegeben.
-  //   unsigned: raw >= 0xFE00            (>= 6502.4 °C, z.B. FED8 = 6524.0)
-  //   signed:   raw <= -300 / >= 0x7F00  (<= -30.0 °C, z.B. FED4; >= 3251.2 °C)
-  float temp_u16(const char *tag, const char *name, uint16_t raw) const;
-  float temp_s16(const char *tag, const char *name, int16_t raw) const;
   void publish_hex_all(const std::string &hex) {
     for (auto *s : sinks_all_)
       s->publish_frame_hex(hex);
   }
-  void publish_hex_expresso_ii(const std::string &hex) {
-    for (auto *s : sinks_expresso_ii_)
-      s->publish_frame_hex(hex);
-  }
-
 private:
   uint32_t enabled_mask_{0};
   enum class RxState { SEEK, COLLECT };
@@ -217,33 +144,10 @@ private:
     HexSink *sink;
   };
   std::vector<SourceSink> sinks_source_;
-  std::vector<HexSink *> sinks_expresso_ii_;
   bool log_invalid_{true};
   bool sensor_fault_as_nan_{false};
   TableDecoder table_;
-  float temp_fault_(const char *tag, const char *name, float value,
-                    uint16_t raw) const;
 
-
-  // decoder instance
-  Expresso2Decoder *expresso_ii_{nullptr};
-  // EXPRESSO-II sensors
-  sensor::Sensor *expresso_ii_ta_{nullptr};
-  sensor::Sensor *expresso_ii_tkw_{nullptr};
-  sensor::Sensor *expresso_ii_tsp_{nullptr};
-  sensor::Sensor *expresso_ii_tsp_s_{nullptr};
-  sensor::Sensor *expresso_ii_two_s_{nullptr};
-  sensor::Sensor *expresso_ii_dfl_tw_{nullptr};
-  sensor::Sensor *expresso_ii_dfl_hz1_{nullptr};
-  sensor::Sensor *expresso_ii_dfl_hz2_{nullptr};
-  sensor::Sensor *expresso_ii_p_sp_{nullptr};
-  sensor::Sensor *expresso_ii_two_{nullptr};
-  sensor::Sensor *expresso_ii_pk_{nullptr};
-  sensor::Sensor *expresso_ii_raw_[kExpresso2RawCount]{nullptr};
-  text_sensor::TextSensor *expresso_ii_timestamp_{nullptr};
-  text_sensor::TextSensor *expresso_ii_fw_version_{nullptr};
-
-  // decoder instances
 
 };
 

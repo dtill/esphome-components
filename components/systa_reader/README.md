@@ -18,10 +18,6 @@ Tested Paradigma Systa-hardware:
  - SystaComfort II
  - Bedienteil Display
 
-[Comfort II Example YAML](../../example_systa_reader_comfort.yaml)
-
-[Expresso II Example YAML](../../example_systa_reader_expresso_ii.yaml)
-
 [Example YAML](../../example_systa_reader.yaml) configuration:
 ```yaml
 # for updates and code examples + more systa devices supported please check
@@ -56,7 +52,6 @@ uart:
 systa_reader:                             # can be multiple systa_reader but only one per uart.
   - id: systa_bus_01
     uart_id: uart_bus
-    # systa_device: [expresso_ii]  # only needed for expresso_ii
     log_invalid: true                     # logs invalid frames for debugging purpose
     sensor_fault_as_nan: false  # true: publish missing/broken temp sensors as NaN
 
@@ -301,6 +296,87 @@ sensor:
   #   kind: compact_boiler_error  # meaning not confirmed (FF or 00 = no error)
   #   name: "Compact boiler error code"
 
+  # ---------- Expresso II (SystaExpresso II fresh water station) ----------
+  - platform: systa_reader
+    kind: expresso_ii_tww         # °C
+    name: "Expresso II hot water"
+  - platform: systa_reader
+    kind: expresso_ii_tkw         # °C
+    name: "Expresso II cold water"
+  - platform: systa_reader
+    kind: expresso_ii_tkw_avg     # °C, averaged cold water (old name expresso_ii_ta)
+    name: "Expresso II cold water average"
+  - platform: systa_reader
+    kind: expresso_ii_tsp         # °C
+    name: "Expresso II tank"
+  - platform: systa_reader
+    kind: expresso_ii_vkw         # l/min
+    name: "Expresso II draw flow"
+  - platform: systa_reader
+    kind: expresso_ii_vsp         # l/min
+    name: "Expresso II tank side flow"
+  - platform: systa_reader
+    kind: expresso_ii_draw_flow_max  # l/min
+    name: "Expresso II max draw flow"
+  - platform: systa_reader
+    kind: expresso_ii_dhw_setpoint   # °C
+    name: "Expresso II hot water setpoint"
+  - platform: systa_reader
+    kind: expresso_ii_tank_setpoint  # °C
+    name: "Expresso II tank setpoint"
+  - platform: systa_reader
+    kind: expresso_ii_flow_hw1    # l/min
+    name: "Expresso II heating water flow 1"
+  - platform: systa_reader
+    kind: expresso_ii_flow_hw2    # l/min
+    name: "Expresso II heating water flow 2"
+  - platform: systa_reader
+    kind: expresso_ii_boiler_pump # %
+    name: "Expresso II boiler pump"
+  - platform: systa_reader
+    kind: expresso_ii_tank_pump_act  # percent = act x 100 / ref
+    name: "Expresso II tank pump"
+  - platform: systa_reader
+    kind: expresso_ii_tank_pump_ref
+    name: "Expresso II tank pump reference"
+  - platform: systa_reader
+    kind: expresso_ii_circulation_pump  # 0 = off
+    name: "Expresso II circulation pump"
+  - platform: systa_reader
+    kind: expresso_ii_error_code
+    name: "Expresso II error code"
+  # Expresso II optional, meaning unknown (no unit):
+  # - platform: systa_reader
+  #   kind: expresso_ii_raw_28
+  #   name: "Expresso II raw 28"
+  # - platform: systa_reader
+  #   kind: expresso_ii_raw_30
+  #   name: "Expresso II raw 30"
+  # - platform: systa_reader
+  #   kind: expresso_ii_raw_32      # signed
+  #   name: "Expresso II raw 32"
+  # - platform: systa_reader
+  #   kind: expresso_ii_raw_35      # single byte
+  #   name: "Expresso II raw 35"
+  # - platform: systa_reader
+  #   kind: expresso_ii_raw_36      # single byte
+  #   name: "Expresso II raw 36"
+  # - platform: systa_reader
+  #   kind: expresso_ii_raw_37      # single byte
+  #   name: "Expresso II raw 37"
+  # - platform: systa_reader
+  #   kind: expresso_ii_raw_38
+  #   name: "Expresso II raw 38"
+  # - platform: systa_reader
+  #   kind: expresso_ii_raw_42
+  #   name: "Expresso II raw 42"
+  # - platform: systa_reader
+  #   kind: expresso_ii_raw_44
+  #   name: "Expresso II raw 44"
+  # - platform: systa_reader
+  #   kind: expresso_ii_raw_46
+  #   name: "Expresso II raw 46"
+
   # ---------- Reader (counted by the ESP, not sent by the heating) ----------
   # - platform: systa_reader
   #   kind: restarts_detected       # controller restarts seen on the bus since the ESP started
@@ -410,6 +486,16 @@ text_sensor:
   #   mode: field
   #   kind: compact_display_text  # channel 0F, needs an operating unit, at most one update per 5 min
   #   name: "Compact display"
+  # ---------- Expresso II ----------
+  - platform: systa_reader
+    mode: field
+    kind: expresso_ii_timestamp   # DD.MM hh:mm
+    name: "Expresso II clock"
+  - platform: systa_reader
+    mode: field
+    kind: expresso_ii_fw_version
+    name: "Expresso II firmware"
+    entity_category: diagnostic
 
 binary_sensor:
   # ---------- Comfort outputs (bits of comfort_outputs) ----------
@@ -467,7 +553,7 @@ button:
 | Option | Default | Description |
 |---|---|---|
 | `uart_id` | required | UART bus the reader listens on (one reader per UART) |
-| `systa_device` | — | Only needed for `expresso_ii`. Aqua, Aqua II, Comfort (with Pelletti, Espresso, Modula) and Compact are decoded without it; the old values `aqua`, `aqua_ii`, `modula`, `espresso`, `palletti_ii`, `compact`, `comfort` are still accepted. |
+| `systa_device` | — | No longer needed: all devices are detected by their bus address. Old values (`aqua`, `aqua_ii`, `comfort`, `compact`, `expresso_ii`, `modula`, `espresso`, `palletti_ii`) are still accepted and have no effect. |
 | `log_invalid` | `true` | Log frames with a bad checksum as an error |
 | `sensor_fault_as_nan` | `false` | Publish missing/broken temperature sensors as NaN, see [Missing or broken temperature sensors](#missing-or-broken-temperature-sensors) |
 | `language` | `en` | Language of the text sensors (operating modes, heating levels, states, error texts): `en` or `de`. German uses the terms of the Paradigma service software, e.g. `Dauernd Absenken`, `Heizen`, `Einschaltverzögerung`. Log lines stay English |
@@ -562,9 +648,8 @@ display:
 
 ## Publishing
 
-Aqua, Aqua II, Comfort and Compact values, display texts and all firmware versions
-are published when they change and at least every 60 seconds. Expresso II still
-publishes on every frame (about every 1.5 seconds).
+All values, display texts and firmware versions are published when they change
+and at least every 60 seconds.
 
 An Aqua II also sends an Aqua-compatible status frame (`FC 1F 0B 01`) with a
 binary clock. Once a frame from the Aqua II has been seen, `aqua_timestamp`
@@ -579,13 +664,10 @@ as a sensor fault:
 | Register type | Fault value |
 |---|---|
 | unsigned | raw >= `FE00` (>= 6502.4 °C) |
-| signed, Aqua, Aqua II, Comfort, Compact | raw `FExx` and below (<= -25.7 °C) or >= 3251.2 °C (raw >= `7F00`) |
-| signed, other devices | <= -30.0 °C or >= 3251.2 °C (raw >= `7F00`) |
-
-Signed registers are all Aqua, Aqua II, Comfort and Compact temperatures and every `ta`.
+| signed | raw `FExx` and below (<= -25.7 °C) or >= 3251.2 °C (raw >= `7F00`) |
 
 - At logger level `VERBOSE` every affected sensor logs a warning each time it
-  is published (Aqua, Aqua II, Comfort, Compact) or on each frame (Expresso II):
+  is published:
   `AQUA TW2 (oben) = -29.6 °C (raw FED8): sensor missing or defective?`
 - By default the value is published unchanged.
 - With `sensor_fault_as_nan: true` it is published as NaN instead, which Home
@@ -658,72 +740,35 @@ the same value and is kept for existing configs.
 
 ## Expresso II (`expresso_ii`)
 
-Status frame `FC 37 14 01 ...` (58 bytes), firmware announce `FD 05 AA 14 ...`,
-device address `0x14`.
+SystaExpresso II fresh water controller, address `0x14`. Status frame
+`FC 37 14 01` (58 bytes), firmware from `FD 05 AA 14`. Decoded from the same
+tables as the other devices (verified against firmware 2.1.6), so
+`systa_device: [expresso_ii]` is no longer needed.
 
-Expresso II is close enough to Espresso I to be tempting to share a decoder,
-but different enough that it has its own. The frame is 58 bytes instead of
-~38, the register block past offset 16 is remapped, and the timestamp uses a
-different encoding. Espresso I drives two heating circuits and a buffer;
-Expresso II drives a fresh water station, so the same byte positions carry
-flow rates and setpoints instead of temperatures.
+| Kind | Content | Old kind (still valid) |
+|---|---|---|
+| `expresso_ii_tkw_avg` | Averaged cold water temperature, °C | `expresso_ii_ta` |
+| `expresso_ii_tww` | Hot water temperature, °C | `expresso_ii_two` |
+| `expresso_ii_tkw` | Cold water temperature, °C | |
+| `expresso_ii_vkw` | Hot water draw flow, l/min | `expresso_ii_dfl_tw` |
+| `expresso_ii_tsp` | Tank temperature, °C | |
+| `expresso_ii_vsp` | Tank side flow, l/min | `expresso_ii_raw_18` |
+| `expresso_ii_dhw_setpoint` | Hot water setpoint, °C (assumed) | `expresso_ii_two_s` |
+| `expresso_ii_flow_hw1`, `_flow_hw2` | Heating water flow, two measuring points, l/min (assumed) | `expresso_ii_dfl_hz1`, `_dfl_hz2` |
+| `expresso_ii_tank_setpoint` | Tank setpoint, °C (assumed) | `expresso_ii_tsp_s` |
+| `expresso_ii_boiler_pump` | Boiler pump, % (assumed) | `expresso_ii_pk` |
+| `expresso_ii_tank_pump_act`, `_tank_pump_ref` | Tank pump actual and reference value (percent = act x 100 / ref) | `expresso_ii_p_sp` (act) |
+| `expresso_ii_draw_flow_max` | Maximum draw flow, l/min | `expresso_ii_raw_48` |
+| `expresso_ii_error_code` | Error code | |
+| `expresso_ii_circulation_pump` | Circulation pump, 0 = off | |
+| `expresso_ii_timestamp` | Controller clock `DD.MM hh:mm` (text) | |
+| `expresso_ii_fw_version` | Firmware (text) | |
 
-### Timestamp
-
-The timestamp sits at `payload[0..3]` like on Espresso I, but is **not** BCD.
-It uses the Comfort keypad's `UHR` encoding: two big-endian u16, minutes since
-midnight followed by days since 2000-01-01.
-
-### Identified registers
-
-| Kind | Frame offset | Type | Unit |
-|------|--------------|------|------|
-| `expresso_ii_ta`      | `[8]`  | s16 / 10 | °C |
-| `expresso_ii_two`     | `[10]` | u16 / 10 | °C |
-| `expresso_ii_tkw`     | `[12]` | u16 / 10 | °C |
-| `expresso_ii_dfl_tw`  | `[14]` | u16 / 10 | l/min |
-| `expresso_ii_tsp`     | `[16]` | u16 / 10 | °C |
-| `expresso_ii_two_s`   | `[20]` | u16 / 10 | °C |
-| `expresso_ii_dfl_hz1` | `[22]` | u16 / 10 | l/min |
-| `expresso_ii_dfl_hz2` | `[24]` | u16 / 10 | l/min |
-| `expresso_ii_tsp_s`   | `[26]` | u16 / 10 | °C |
-| `expresso_ii_pk`      | `[34]` | u8       | % |
-| `expresso_ii_p_sp`    | `[41]` | u8       | % |
-| `expresso_ii_timestamp`  | `payload[0..3]` | text | — |
-| `expresso_ii_fw_version` | `FD 05 AA 14`   | text | — |
-
-Notes on individual registers:
-
-- **`ta`** looks like the damped outside temperature the controller uses for
-  its heating curve rather than the raw sensor. It can sit unchanged for
-  hours. Name it accordingly in your config so the flat line is not mistaken
-  for a broken sensor.
-- **`dfl_hz1` / `dfl_hz2`** are two measuring points on the same heating water
-  circuit and track each other almost exactly. Which one is flow and which is
-  return has not been established, so they are numbered rather than named.
-- **`pk`** is the boiler pump, not the boiler's modulation level. Comfort
-  names the same group of three bytes `p_hk1` / `p_hk2` / `p_kes` and labels
-  status bit 2 `PK`; Espresso and Palletti carry the same triple at
-  `[34]`..`[36]`.
-- **`pk`, `p_sp`** are plain u8 percentages, **not** scaled by 1/10.
-  `p_sp` drives the heat exchanger and closely follows `dfl_hz1`/`dfl_hz2`.
-
-### Raw registers
-
-Everything else is published as `expresso_ii_raw_<offset>`, deliberately
-without a unit:
-
-`[18]` `[28]` `[30]` `[32]` `[35]` `[36]` `[37]` `[38]` `[42]` `[44]` `[46]` `[48]`
-
-All are read as u16 / 10 **except `[32]`, which is signed** — read as u16 it
-shows values around 6550 instead of small negatives — and `[35]`..`[37]`,
-which are single bytes (u8, not scaled).
-
-To map one of these, compare it against the controller display and use the
-`expresso_ii_timestamp` text sensor as the time reference: controller clocks
-drift, and each device on the bus keeps its own. Once a register is confirmed,
-move it in `expresso_ii.cpp` from the raw loop up to the named values and add
-a `kind` in `sensor/__init__.py`.
+`expresso_ii_ta` was named after the outside temperature, but the value is the
+averaged cold water temperature; the old name keeps working. The bytes without
+a known meaning are still available under their old names
+`expresso_ii_raw_28`, `_30`, `_32` (signed), `_35`, `_36`, `_37` (single
+bytes), `_38`, `_42`, `_44`, `_46`, without a unit.
 
 ### Not available on the bus
 

@@ -30,7 +30,6 @@ uart:
 systa_reader:                             # can be multiple systa_reader but only one per uart.
   - id: systa_bus_01
     uart_id: uart_bus
-    # systa_device: [expresso_ii]  # only needed for expresso_ii
     log_invalid: true                     # logs invalid frames for debugging purpose
     sensor_fault_as_nan: false  # true: publish missing/broken temp sensors as NaN
 
@@ -275,6 +274,87 @@ sensor:
   #   kind: compact_boiler_error  # meaning not confirmed (FF or 00 = no error)
   #   name: "Compact boiler error code"
 
+  # ---------- Expresso II (SystaExpresso II fresh water station) ----------
+  - platform: systa_reader
+    kind: expresso_ii_tww         # °C
+    name: "Expresso II hot water"
+  - platform: systa_reader
+    kind: expresso_ii_tkw         # °C
+    name: "Expresso II cold water"
+  - platform: systa_reader
+    kind: expresso_ii_tkw_avg     # °C, averaged cold water (old name expresso_ii_ta)
+    name: "Expresso II cold water average"
+  - platform: systa_reader
+    kind: expresso_ii_tsp         # °C
+    name: "Expresso II tank"
+  - platform: systa_reader
+    kind: expresso_ii_vkw         # l/min
+    name: "Expresso II draw flow"
+  - platform: systa_reader
+    kind: expresso_ii_vsp         # l/min
+    name: "Expresso II tank side flow"
+  - platform: systa_reader
+    kind: expresso_ii_draw_flow_max  # l/min
+    name: "Expresso II max draw flow"
+  - platform: systa_reader
+    kind: expresso_ii_dhw_setpoint   # °C
+    name: "Expresso II hot water setpoint"
+  - platform: systa_reader
+    kind: expresso_ii_tank_setpoint  # °C
+    name: "Expresso II tank setpoint"
+  - platform: systa_reader
+    kind: expresso_ii_flow_hw1    # l/min
+    name: "Expresso II heating water flow 1"
+  - platform: systa_reader
+    kind: expresso_ii_flow_hw2    # l/min
+    name: "Expresso II heating water flow 2"
+  - platform: systa_reader
+    kind: expresso_ii_boiler_pump # %
+    name: "Expresso II boiler pump"
+  - platform: systa_reader
+    kind: expresso_ii_tank_pump_act  # percent = act x 100 / ref
+    name: "Expresso II tank pump"
+  - platform: systa_reader
+    kind: expresso_ii_tank_pump_ref
+    name: "Expresso II tank pump reference"
+  - platform: systa_reader
+    kind: expresso_ii_circulation_pump  # 0 = off
+    name: "Expresso II circulation pump"
+  - platform: systa_reader
+    kind: expresso_ii_error_code
+    name: "Expresso II error code"
+  # Expresso II optional, meaning unknown (no unit):
+  # - platform: systa_reader
+  #   kind: expresso_ii_raw_28
+  #   name: "Expresso II raw 28"
+  # - platform: systa_reader
+  #   kind: expresso_ii_raw_30
+  #   name: "Expresso II raw 30"
+  # - platform: systa_reader
+  #   kind: expresso_ii_raw_32      # signed
+  #   name: "Expresso II raw 32"
+  # - platform: systa_reader
+  #   kind: expresso_ii_raw_35      # single byte
+  #   name: "Expresso II raw 35"
+  # - platform: systa_reader
+  #   kind: expresso_ii_raw_36      # single byte
+  #   name: "Expresso II raw 36"
+  # - platform: systa_reader
+  #   kind: expresso_ii_raw_37      # single byte
+  #   name: "Expresso II raw 37"
+  # - platform: systa_reader
+  #   kind: expresso_ii_raw_38
+  #   name: "Expresso II raw 38"
+  # - platform: systa_reader
+  #   kind: expresso_ii_raw_42
+  #   name: "Expresso II raw 42"
+  # - platform: systa_reader
+  #   kind: expresso_ii_raw_44
+  #   name: "Expresso II raw 44"
+  # - platform: systa_reader
+  #   kind: expresso_ii_raw_46
+  #   name: "Expresso II raw 46"
+
   # ---------- Reader (counted by the ESP, not sent by the heating) ----------
   # - platform: systa_reader
   #   kind: restarts_detected       # controller restarts seen on the bus since the ESP started
@@ -384,6 +464,16 @@ text_sensor:
   #   mode: field
   #   kind: compact_display_text  # channel 0F, needs an operating unit, at most one update per 5 min
   #   name: "Compact display"
+  # ---------- Expresso II ----------
+  - platform: systa_reader
+    mode: field
+    kind: expresso_ii_timestamp   # DD.MM hh:mm
+    name: "Expresso II clock"
+  - platform: systa_reader
+    mode: field
+    kind: expresso_ii_fw_version
+    name: "Expresso II firmware"
+    entity_category: diagnostic
 
 binary_sensor:
   # ---------- Comfort outputs (bits of comfort_outputs) ----------

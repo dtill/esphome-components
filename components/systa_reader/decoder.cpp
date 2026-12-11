@@ -92,6 +92,21 @@ static bool format_group(const std::vector<uint8_t> &frame, const FrameDef &d, c
     if (!ok)
       return false;
   }
+  if (g.style == 1) {  // v[0] = days since 2000-01-01, v[1] = minutes since midnight
+    unsigned d = v[0];
+    int y = 2000;
+    auto leap = [](int yy) { return yy % 4 == 0 && (yy % 100 != 0 || yy % 400 == 0); };
+    while (d >= (unsigned) (leap(y) ? 366 : 365))
+      d -= leap(y++) ? 366 : 365;
+    int md[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+    if (leap(y))
+      md[1] = 29;
+    int mo = 0;
+    while (mo < 11 && d >= (unsigned) md[mo])
+      d -= md[mo++];
+    snprintf(text, len, "%02u.%02u %02u:%02u", d + 1, (unsigned) mo + 1, v[1] / 60 % 100, v[1] % 60);
+    return true;
+  }
   char fmt[32];
   strncpy_P(fmt, g.format, sizeof(fmt) - 1);
   fmt[sizeof(fmt) - 1] = '\0';
