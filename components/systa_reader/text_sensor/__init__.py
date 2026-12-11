@@ -20,7 +20,6 @@ FILTER = cv.Any(_FILTER_ONE, cv.All(cv.ensure_list(_FILTER_ONE), cv.Length(min=1
 
 FIELD_KIND = cv.one_of(
     "expresso_ii_timestamp", "expresso_ii_fw_version",
-    "compact_timestamp",
     # table-driven kinds (generated from the .ksy) and their old names
     *[k for k, v in KINDS.items() if v["platform"] == "text_sensor"],
     *[a for a, k in ALIASES.items() if KINDS[k]["platform"] == "text_sensor"],
@@ -32,7 +31,7 @@ FIELD_KIND = cv.one_of(
 _DISPLAY_CHANNELS = {"display_0f": [0x0F], "display_comfort": [0x0F, 0x11]}
 
 # raw sink filter -> FC source address
-_SOURCE = {"aqua": 0x0B, "aqua_ii": 0x24, "comfort": 0x0C, "palletti_ii": 0x0C, "espresso": 0x0C, "modula": 0x0C}
+_SOURCE = {"aqua": 0x0B, "aqua_ii": 0x24, "comfort": 0x0C, "compact": 0x0D, "palletti_ii": 0x0C, "espresso": 0x0C, "modula": 0x0C}
 
 
 def _table_kind(k):
@@ -93,6 +92,5 @@ async def to_code(config):
             cg.add(parent.set_expresso_ii_timestamp_text_sensor(var))
         elif k == "expresso_ii_fw_version":
             cg.add(parent.set_expresso_ii_fw_version_text_sensor(var))
-        elif k == "compact_timestamp":
-            cg.add(parent.set_compact_timestamp_text_sensor(var))
+
 

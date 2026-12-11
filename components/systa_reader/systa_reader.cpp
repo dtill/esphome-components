@@ -1,5 +1,4 @@
 #include "systa_reader.h"
-#include "compact.h"
 #include "esphome/core/log.h"
 #include "expresso_ii.h"
 #include <cmath>
@@ -10,8 +9,6 @@ namespace systa_reader {
 static const char *const TAG = "systa_reader";
 
 void SystaReader::setup() {
-  if ((enabled_mask_ & DEV_COMPACT) && !compact_)
-    compact_ = new CompactDecoder(*this);
   if ((enabled_mask_ & DEV_EXPRESSO_II) && !expresso_ii_)
     expresso_ii_ = new Expresso2Decoder(*this);
   // future:
@@ -203,8 +200,8 @@ void SystaReader::loop() {
         // SystaComfort display: 11 22 04 00 <32 chars> <chk>
         std::vector<uint8_t> payload(cur_.begin() + 4, cur_.end() - 1);
         route_display_frame_to_device_(cur_, payload, hex);
-      } else if (cur_[0] == 0xFD && cur_.size() == 8 && cur_[1] == 0x05 &&
-                 cur_[2] == 0xAA) {
+      } else if (cur_[0] == 0xFD && cur_[2] == 0xAA &&
+                 ((cur_.size() == 8 && cur_[1] == 0x05) || (cur_.size() == 13 && cur_[1] == 0x0A))) {
         route_version_frame_(cur_);
       }
       // 4) reset for next frame (there may already be more bytes pending)
@@ -227,10 +224,6 @@ void SystaReader::route_fc_frame_to_device_(const std::vector<uint8_t> &frame,
   for (auto &e : sinks_source_)
     if (e.address == f2)
       e.sink->publish_frame_hex(hex);
-  // COMPACT: FC .. 0D 01
-  if ((enabled_mask_ & DEV_COMPACT) && f2 == 0x0D && f3 == 0x01 && compact_) {
-    compact_->on_fc_frame(frame, payload, hex);
-  }
   // EXPRESSO_II: FC .. 14 01
   if ((enabled_mask_ & DEV_EXPRESSO_II) && f2 == 0x14 && f3 == 0x01 &&
       expresso_ii_) {
@@ -240,13 +233,16 @@ void SystaReader::route_fc_frame_to_device_(const std::vector<uint8_t> &frame,
 }
 
 // Firmware-version announce: FD 05 AA <addr> <major> <minor> <patch> <chk>
+// or the long form of Comfort II / Compact II:
+// FD 0A AA <addr> 09 <type> <major> <minor> <patch> 00 00 00 <chk>
 // <addr> is the source address of that device's FC frames (0B Aqua, 0C
-// Comfort, 14 Expresso II, 24 Aqua II).
+// Comfort, 0D Compact, 14 Expresso II, 24 Aqua II).
 void SystaReader::route_version_frame_(const std::vector<uint8_t> &frame) {
   const uint8_t addr = frame[3];
-  table_.on_version(addr, frame[4], frame[5], frame[6]);
+  const size_t v = frame[1] == 0x0A ? 6 : 4;
+  table_.on_version(addr, frame[v], frame[v + 1], frame[v + 2]);
   if (addr == 0x14 && (enabled_mask_ & DEV_EXPRESSO_II) && expresso_ii_) {
-    expresso_ii_->on_fd_version_frame(frame[4], frame[5], frame[6]);
+    expresso_ii_->on_fd_version_frame(frame[v], frame[v + 1], frame[v + 2]);
   }
 }
 
@@ -454,7 +450,8 @@ void SystaReader::inject_test_frames_() {
                frame[1] == 0x22 && frame[2] == 0x04 && frame[3] == 0x00) {
       payload.assign(frame.begin() + 4, frame.end() - 1);
       route_display_frame_to_device_(frame, payload, hex);
-    } else if (frame.size() == 8 && frame[0] == 0xFD && frame[1] == 0x05 && frame[2] == 0xAA) {
+    } else if (frame[0] == 0xFD && frame[2] == 0xAA &&
+               ((frame.size() == 8 && frame[1] == 0x05) || (frame.size() == 13 && frame[1] == 0x0A))) {
       route_version_frame_(frame);
     }
   }

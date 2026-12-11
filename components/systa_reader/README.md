@@ -14,7 +14,7 @@ Tested Paradigma Systa-hardware:
  - Expresso
  - Expresso II
  - Pelletti II
- - Compact
+ - Compact / Compact II
  - SystaComfort II
  - Bedienteil Display
 
@@ -56,7 +56,7 @@ uart:
 systa_reader:                             # can be multiple systa_reader but only one per uart.
   - id: systa_bus_01
     uart_id: uart_bus
-    systa_device: [compact]  # devices still decoded per device; not needed for aqua, aqua_ii, comfort
+    # systa_device: [expresso_ii]  # only needed for expresso_ii
     log_invalid: true                     # logs invalid frames for debugging purpose
     sensor_fault_as_nan: false  # true: publish missing/broken temp sensors as NaN
 
@@ -268,68 +268,38 @@ sensor:
   #   kind: comfort_outputs       # bit field, bits as binary_sensor
   #   name: "Comfort outputs"
 
-  # COPMACT sensors
+  # ---------- Compact (SystaCompact, SystaCompact II) ----------
   - platform: systa_reader
-    kind: compact_ta
-    name: "COMPACT TA"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
+    kind: compact_ta              # °C
+    name: "Compact TA (outside)"
   - platform: systa_reader
-    kind: compact_two
-    name: "COMPACT TWO"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
+    kind: compact_two             # °C
+    name: "Compact TWO (hot water)"
   - platform: systa_reader
-    kind: compact_fa_tv
-    name: "COMPACT FA TV"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
+    kind: compact_fatv            # °C
+    name: "Compact boiler flow"
   - platform: systa_reader
-    kind: compact_fa_tr
-    name: "COMPACT FA TR"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
+    kind: compact_fatr            # °C
+    name: "Compact boiler return"
   - platform: systa_reader
-    kind: compact_ti
-    name: "COMPACT TI"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
+    kind: compact_ti              # °C
+    name: "Compact TI (room)"
   - platform: systa_reader
-    kind: compact_ti_s
-    name: "COMPACT TI SOLL"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
+    kind: compact_ti_set          # °C
+    name: "Compact room setpoint"
   - platform: systa_reader
-    kind: compact_tv_s
-    name: "COMPACT TV SOLL"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
+    kind: compact_tv_set          # °C
+    name: "Compact flow setpoint"
   - platform: systa_reader
-    kind: compact_two_s
-    name: "COMPACT TWO SOLL"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-  - platform: systa_reader
-    kind: compact_status_code
-    name: "COMPACT Status Code"
-    accuracy_decimals: 0
-    state_class: measurement     # shown as 0, not 0.0
+    kind: compact_two_set         # °C
+    name: "Compact hot water setpoint"
+  # Compact optional:
+  # - platform: systa_reader
+  #   kind: compact_operating_mode  # number, text: compact_operating_mode_text
+  #   name: "Compact mode code"
+  # - platform: systa_reader
+  #   kind: compact_boiler_error  # meaning not confirmed (FF or 00 = no error)
+  #   name: "Compact boiler error code"
 
 text_sensor:
   # ---------- Aqua ----------
@@ -416,11 +386,25 @@ text_sensor:
   #   kind: comfort_level_hc2_text
   #   name: "Comfort level HC2"
 
-  # COMPACT text sensors:
+  # ---------- Compact ----------
   - platform: systa_reader
     mode: field
-    kind: compact_timestamp
-    name: "Compact Zeitstempel"
+    kind: compact_timestamp     # DD.MM hh:mm
+    name: "Compact clock"
+  - platform: systa_reader
+    mode: field
+    kind: compact_operating_mode_text
+    name: "Compact mode"
+  - platform: systa_reader
+    mode: field
+    kind: compact_fw_version
+    name: "Compact firmware"
+    entity_category: diagnostic
+  # Compact optional:
+  # - platform: systa_reader
+  #   mode: field
+  #   kind: compact_display_text  # channel 0F, needs an operating unit, at most one update per 5 min
+  #   name: "Compact display"
 
 binary_sensor:
   # ---------- Comfort outputs (bits of comfort_outputs) ----------
@@ -478,7 +462,7 @@ button:
 | Option | Default | Description |
 |---|---|---|
 | `uart_id` | required | UART bus the reader listens on (one reader per UART) |
-| `systa_device` | required | One or more of `aqua`, `aqua_ii`, `modula`, `espresso`, `expresso_ii`, `palletti_ii`, `compact`, `comfort`. Only `compact` and `expresso_ii` still need it; Aqua, Aqua II and Comfort (with Pelletti, Espresso, Modula) are decoded without it. |
+| `systa_device` | — | Only needed for `expresso_ii`. Aqua, Aqua II, Comfort (with Pelletti, Espresso, Modula) and Compact are decoded without it; the old values `aqua`, `aqua_ii`, `modula`, `espresso`, `palletti_ii`, `compact`, `comfort` are still accepted. |
 | `log_invalid` | `true` | Log frames with a bad checksum as an error |
 | `sensor_fault_as_nan` | `false` | Publish missing/broken temperature sensors as NaN, see [Missing or broken temperature sensors](#missing-or-broken-temperature-sensors) |
 | `test_data` | — | List of hex frames (`FC...`, `FD...`, `0F220400...` or `11220400...`) injected every 10 s, for testing without a bus |
@@ -523,7 +507,7 @@ long-term use set `level: DEBUG` or lower.
 |---|---|
 | `VERBOSE` | Raw frames (`Aqua Status        HEX:` (FC), `Aqua FW            HEX:` (FD 05 AA), `Aqua Reply` (FD), `Cmd to Aqua`, `Display Content` (text), `Display Glyphs` (custom LCD characters), `Display Setting`, …; device name by address, labels padded so the hex lines up), skipped bytes (`SKIP HEX`, `REJECT HEX`), sensor fault warnings |
 | `DEBUG` | Decoded commands (`COMMAND: type: ...`) |
-| `INFO` | Decoded values per frame (Aqua, Aqua II, Comfort: every field by its protocol name, e.g. `AQUA block01: tsa=46.2 ...`, whenever a sensor of that frame is published, at least every 60 s), firmware version changes, display content changes (`Display 0F:` / `Display 11:`, two lines) |
+| `INFO` | Decoded values per frame (Aqua, Aqua II, Comfort, Compact: every field by its protocol name, e.g. `AQUA block01: tsa=46.2 ...`, whenever a sensor of that frame is published, at least every 60 s), firmware version changes, display content changes (`Display 0F:` / `Display 11:`, two lines) |
 | `ERROR` | `Checksum invalid (got .., expected ..)` if `log_invalid` is on |
 
 ## Frame validation
@@ -540,13 +524,12 @@ frames, including broken ones, and is only compiled in at logger level
 text_sensor:
   - platform: systa_reader
     mode: raw
-    filter: all    # all, aqua, aqua_ii, comfort or expresso_ii
+    filter: all    # all, aqua, aqua_ii, comfort, compact or expresso_ii
     name: "Systa Raw Frames"
 ```
 
-`filter: aqua`, `aqua_ii`, `comfort` and `expresso_ii` only show valid frames of
-that device (`palletti_ii`, `espresso` and `modula` = `comfort`). `compact`
-currently behaves like `all`.
+`filter: aqua`, `aqua_ii`, `comfort`, `compact` and `expresso_ii` only show valid
+frames of that device (`palletti_ii`, `espresso` and `modula` = `comfort`).
 
 Display text sensors are limited to one update every 5 minutes. A newer text is
 published once that interval has passed. Display text is converted from
@@ -562,9 +545,9 @@ display:
 
 ## Publishing
 
-Aqua, Aqua II and Comfort values, display texts and all firmware versions are
-published when they change and at least every 60 seconds. Compact and Expresso II
-still publish on every frame (about every 1.5 seconds).
+Aqua, Aqua II, Comfort and Compact values, display texts and all firmware versions
+are published when they change and at least every 60 seconds. Expresso II still
+publishes on every frame (about every 1.5 seconds).
 
 An Aqua II also sends an Aqua-compatible status frame (`FC 1F 0B 01`) with a
 binary clock. Once a frame from the Aqua II has been seen, `aqua_timestamp`
@@ -579,13 +562,13 @@ as a sensor fault:
 | Register type | Fault value |
 |---|---|
 | unsigned | raw >= `FE00` (>= 6502.4 °C) |
-| signed, Aqua, Aqua II, Comfort | raw `FExx` and below (<= -25.7 °C) or >= 3251.2 °C (raw >= `7F00`) |
+| signed, Aqua, Aqua II, Comfort, Compact | raw `FExx` and below (<= -25.7 °C) or >= 3251.2 °C (raw >= `7F00`) |
 | signed, other devices | <= -30.0 °C or >= 3251.2 °C (raw >= `7F00`) |
 
-Signed registers are all Aqua, Aqua II and Comfort temperatures and every `ta`.
+Signed registers are all Aqua, Aqua II, Comfort and Compact temperatures and every `ta`.
 
 - At logger level `VERBOSE` every affected sensor logs a warning each time it
-  is published (Aqua, Aqua II, Comfort) or on each frame (other devices):
+  is published (Aqua, Aqua II, Comfort, Compact) or on each frame (Expresso II):
   `AQUA TW2 (oben) = -29.6 °C (raw FED8): sensor missing or defective?`
 - By default the value is published unchanged.
 - With `sensor_fault_as_nan: true` it is published as NaN instead, which Home
@@ -600,7 +583,8 @@ registers.
 SystaComfort and SystaComfort II. Boilers (Pelletti, Modula, gas, oil) are no
 bus devices; their values come from the Comfort. Block 01 (`FC .. 0C 01`) holds
 the measured temperatures and the clock, block 02 (`FC .. 0C 02`) setpoints,
-outputs, pumps and boiler counters. Firmware from `FD 05 AA 0C`, display text from
+outputs, pumps and boiler counters. Firmware from `FD 05 AA 0C` (Comfort II: long
+form `FD 0A AA 0C`), display text from
 channel `0F` (up to FW 1.32.1) or `11` (FW 2.6.1). See the example above for the
 kinds; old names stay valid:
 
@@ -620,6 +604,24 @@ kinds; old names stay valid:
 `comfort_outputs` is the whole output word (bit 11 = boiler via LON, bit 12 =
 boiler via OpenTherm). `systa_device: comfort`, `palletti_ii`, `espresso` and
 `modula` are no longer needed.
+
+## Compact (`compact`)
+
+SystaCompact and SystaCompact II (one heating circuit). Status frame `FC 20 0D 01`,
+firmware from `FD 05 AA 0D` or the long form `FD 0A AA 0D` of the Compact II,
+display text from channel `0F` (only with an operating unit). Besides the kinds
+in the example above: `compact_operating_mode` / `compact_operating_mode_text`
+(Auto1, Auto2, Auto3, Heat, Comfort, Reduced, Summer, Off, Party, External
+reduced, Screed drying, Holiday, Manual, Test, Chimney sweep, External manual),
+`compact_boiler_error` and `compact_display_text`. Old names stay valid:
+
+| Old kind | New kind |
+|---|---|
+| `compact_fa_tv`, `compact_fa_tr` | `compact_fatv`, `compact_fatr` |
+| `compact_ti_s`, `compact_tv_s`, `compact_two_s` | `compact_ti_set`, `compact_tv_set`, `compact_two_set` |
+| `compact_status_code` | `compact_boiler_error` (meaning not confirmed) |
+
+`systa_device: compact` is no longer needed.
 
 ## Aqua II additions
 

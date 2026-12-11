@@ -14,7 +14,6 @@ SystaReader = systa_ns.class_("SystaReader", uart.UARTDevice, cg.Component)
 
 # ----- devices (list)
 SYSTA_DEVICE = cv.one_of("aqua", "aqua_ii", "modula", "espresso", "expresso_ii", "solar", "palletti_ii", "compact", "comfort", lower=True)
-SYSTA_DEVICES_LIST = cv.All(cv.ensure_list(SYSTA_DEVICE), cv.Length(min=1))
 
 # bit flags (room to grow—switch to 64-bit in C++ if you like)
 DEV_FLAGS = {
@@ -92,7 +91,8 @@ CONFIG_SCHEMA = cv.Schema({
     cv.Required(CONF_UART_ID): cv.use_id(uart.UARTComponent),
     cv.Optional(CONF_LOG_INVALID, default=True): cv.boolean,
     cv.Optional(CONF_SENSOR_FAULT_AS_NAN, default=False): cv.boolean,
-    cv.Required(CONF_DEVICES): SYSTA_DEVICES_LIST,
+    # only Expresso II still needs it; the other devices are decoded from tables
+    cv.Optional(CONF_DEVICES, default=[]): cv.ensure_list(SYSTA_DEVICE),
     cv.Optional(CONF_TEST_DATA): cv.ensure_list(cv.All(cv.string, _validate_test_data)),
 }).extend(cv.COMPONENT_SCHEMA)
 

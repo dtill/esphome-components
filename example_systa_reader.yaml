@@ -30,7 +30,7 @@ uart:
 systa_reader:                             # can be multiple systa_reader but only one per uart.
   - id: systa_bus_01
     uart_id: uart_bus
-    systa_device: [compact]  # devices still decoded per device; not needed for aqua, aqua_ii, comfort
+    # systa_device: [expresso_ii]  # only needed for expresso_ii
     log_invalid: true                     # logs invalid frames for debugging purpose
     sensor_fault_as_nan: false  # true: publish missing/broken temp sensors as NaN
 
@@ -242,68 +242,38 @@ sensor:
   #   kind: comfort_outputs       # bit field, bits as binary_sensor
   #   name: "Comfort outputs"
 
-  # COPMACT sensors
+  # ---------- Compact (SystaCompact, SystaCompact II) ----------
   - platform: systa_reader
-    kind: compact_ta
-    name: "COMPACT TA"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
+    kind: compact_ta              # °C
+    name: "Compact TA (outside)"
   - platform: systa_reader
-    kind: compact_two
-    name: "COMPACT TWO"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
+    kind: compact_two             # °C
+    name: "Compact TWO (hot water)"
   - platform: systa_reader
-    kind: compact_fa_tv
-    name: "COMPACT FA TV"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
+    kind: compact_fatv            # °C
+    name: "Compact boiler flow"
   - platform: systa_reader
-    kind: compact_fa_tr
-    name: "COMPACT FA TR"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
+    kind: compact_fatr            # °C
+    name: "Compact boiler return"
   - platform: systa_reader
-    kind: compact_ti
-    name: "COMPACT TI"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
+    kind: compact_ti              # °C
+    name: "Compact TI (room)"
   - platform: systa_reader
-    kind: compact_ti_s
-    name: "COMPACT TI SOLL"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
+    kind: compact_ti_set          # °C
+    name: "Compact room setpoint"
   - platform: systa_reader
-    kind: compact_tv_s
-    name: "COMPACT TV SOLL"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
+    kind: compact_tv_set          # °C
+    name: "Compact flow setpoint"
   - platform: systa_reader
-    kind: compact_two_s
-    name: "COMPACT TWO SOLL"
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    device_class: temperature
-    state_class: measurement
-  - platform: systa_reader
-    kind: compact_status_code
-    name: "COMPACT Status Code"
-    accuracy_decimals: 0
-    state_class: measurement     # shown as 0, not 0.0
+    kind: compact_two_set         # °C
+    name: "Compact hot water setpoint"
+  # Compact optional:
+  # - platform: systa_reader
+  #   kind: compact_operating_mode  # number, text: compact_operating_mode_text
+  #   name: "Compact mode code"
+  # - platform: systa_reader
+  #   kind: compact_boiler_error  # meaning not confirmed (FF or 00 = no error)
+  #   name: "Compact boiler error code"
 
 text_sensor:
   # ---------- Aqua ----------
@@ -390,11 +360,25 @@ text_sensor:
   #   kind: comfort_level_hc2_text
   #   name: "Comfort level HC2"
 
-  # COMPACT text sensors:
+  # ---------- Compact ----------
   - platform: systa_reader
     mode: field
-    kind: compact_timestamp
-    name: "Compact Zeitstempel"
+    kind: compact_timestamp     # DD.MM hh:mm
+    name: "Compact clock"
+  - platform: systa_reader
+    mode: field
+    kind: compact_operating_mode_text
+    name: "Compact mode"
+  - platform: systa_reader
+    mode: field
+    kind: compact_fw_version
+    name: "Compact firmware"
+    entity_category: diagnostic
+  # Compact optional:
+  # - platform: systa_reader
+  #   mode: field
+  #   kind: compact_display_text  # channel 0F, needs an operating unit, at most one update per 5 min
+  #   name: "Compact display"
 
 binary_sensor:
   # ---------- Comfort outputs (bits of comfort_outputs) ----------

@@ -20,9 +20,6 @@ KIND = cv.one_of(
     "expresso_ii_dfl_hz1","expresso_ii_dfl_hz2",
     "expresso_ii_pk","expresso_ii_p_sp",
     *_EXPRESSO_II_RAW_KINDS,
-    # COMPACT
-    "compact_ta","compact_two","compact_fa_tv","compact_fa_tr","compact_ti","compact_ti_s",
-    "compact_tv_s","compact_two_s","compact_status_code",
     # table-driven kinds (generated from the .ksy) and their old names
     *[k for k, v in KINDS.items() if v["platform"] == "sensor"],
     *[a for a, k in ALIASES.items() if KINDS[k]["platform"] == "sensor"],
@@ -72,12 +69,3 @@ async def to_code(config):
     elif k == "expresso_ii_p_sp":   cg.add(parent.set_expresso_ii_p_sp_sensor(s))
     elif k.startswith("expresso_ii_raw_"):
         cg.add(parent.set_expresso_ii_raw_sensor(int(k.rsplit("_", 1)[1]), s))
-    elif k == "compact_ta":        cg.add(parent.set_compact_ta_sensor(s))
-    elif k == "compact_two":       cg.add(parent.set_compact_two_sensor(s))
-    elif k == "compact_fa_tv":     cg.add(parent.set_compact_fa_tv_sensor(s))
-    elif k == "compact_fa_tr":     cg.add(parent.set_compact_fa_tr_sensor(s))
-    elif k == "compact_ti":        cg.add(parent.set_compact_ti_sensor(s))
-    elif k == "compact_ti_s":      cg.add(parent.set_compact_ti_s_sensor(s))
-    elif k == "compact_tv_s":      cg.add(parent.set_compact_tv_s_sensor(s))
-    elif k == "compact_two_s":     cg.add(parent.set_compact_two_s_sensor(s))
-    elif k == "compact_status_code":cg.add(parent.set_compact_status_code_sensor(s))

@@ -11,7 +11,6 @@
 namespace esphome {
 namespace systa_reader {
 
-class CompactDecoder;
 class Expresso2Decoder;
 
 class SystaReader : public uart::UARTDevice, public Component {
@@ -67,7 +66,6 @@ public:
   void add_sink_source(uint8_t address, HexSink *s) { sinks_source_.push_back({address, s}); }
   void add_sink_expresso_ii(HexSink *s) { sinks_expresso_ii_.push_back(s); }
 
-  friend class CompactDecoder;
   friend class Expresso2Decoder;
 
   // setters (werden von Subplatforms aufgerufen)
@@ -126,60 +124,6 @@ public:
   }
   inline void pub_expresso_ii_timestamp(const std::string &s) { if (expresso_ii_timestamp_) expresso_ii_timestamp_->publish_state(s);}
   inline void pub_expresso_ii_fw_version(const std::string &s) { if (expresso_ii_fw_version_) expresso_ii_fw_version_->publish_state(s);}
-
-  // COMPACT Setter
-  void set_compact_ta_sensor(sensor::Sensor *s) { compact_ta_ = s; }
-  void set_compact_two_sensor(sensor::Sensor *s) { compact_two_ = s; }
-  void set_compact_fa_tv_sensor(sensor::Sensor *s) { compact_fa_tv_ = s; }
-  void set_compact_fa_tr_sensor(sensor::Sensor *s) { compact_fa_tr_ = s; }
-  void set_compact_ti_sensor(sensor::Sensor *s) { compact_ti_ = s; }
-  void set_compact_ti_s_sensor(sensor::Sensor *s) { compact_ti_s_ = s; }
-  void set_compact_tv_s_sensor(sensor::Sensor *s) { compact_tv_s_ = s; }
-  void set_compact_two_s_sensor(sensor::Sensor *s) { compact_two_s_ = s; }
-  void set_compact_status_code_sensor(sensor::Sensor *s) { compact_status_code_ = s;}
-  void set_compact_timestamp_text_sensor(text_sensor::TextSensor *t) { compact_timestamp_ = t;}
-
-  // COMPACT: private Publisher
-  inline void pub_compact_ta(float v) {
-    if (compact_ta_)
-      compact_ta_->publish_state(v);
-  }
-  inline void pub_compact_two(float v) {
-    if (compact_two_)
-      compact_two_->publish_state(v);
-  }
-  inline void pub_compact_fa_tv(float v) {
-    if (compact_fa_tv_)
-      compact_fa_tv_->publish_state(v);
-  }
-  inline void pub_compact_fa_tr(float v) {
-    if (compact_fa_tr_)
-      compact_fa_tr_->publish_state(v);
-  }
-  inline void pub_compact_ti(float v) {
-    if (compact_ti_)
-      compact_ti_->publish_state(v);
-  }
-  inline void pub_compact_ti_s(float v) {
-    if (compact_ti_s_)
-      compact_ti_s_->publish_state(v);
-  }
-  inline void pub_compact_tv_s(float v) {
-    if (compact_tv_s_)
-      compact_tv_s_->publish_state(v);
-  }
-  inline void pub_compact_two_s(float v) {
-    if (compact_two_s_)
-      compact_two_s_->publish_state(v);
-  }
-  inline void pub_compact_status_code(float v) {
-    if (compact_status_code_)
-      compact_status_code_->publish_state(v);
-  }
-  inline void pub_compact_timestamp(const std::string &s) {
-    if (compact_timestamp_)
-      compact_timestamp_->publish_state(s);
-  }
 
   // General setters
   bool log_invalid() const { return log_invalid_; }
@@ -286,18 +230,6 @@ private:
   text_sensor::TextSensor *expresso_ii_fw_version_{nullptr};
 
   // decoder instances
-  CompactDecoder *compact_{nullptr};
-  // COMPACT sensor pointers
-  sensor::Sensor *compact_ta_{nullptr};
-  sensor::Sensor *compact_two_{nullptr};
-  sensor::Sensor *compact_fa_tv_{nullptr};
-  sensor::Sensor *compact_fa_tr_{nullptr};
-  sensor::Sensor *compact_ti_{nullptr};
-  sensor::Sensor *compact_ti_s_{nullptr};
-  sensor::Sensor *compact_tv_s_{nullptr};
-  sensor::Sensor *compact_two_s_{nullptr};
-  sensor::Sensor *compact_status_code_{nullptr};
-  text_sensor::TextSensor *compact_timestamp_{nullptr};
 
 };
 

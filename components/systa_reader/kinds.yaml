@@ -98,3 +98,19 @@ comfort:
     block02.pump_phk1: {legacy: [comfort_phk1, palletti_ii_hk1_phk, espresso_hk1_phk]}
     block02.pump_phk2: {legacy: [comfort_phk2, palletti_ii_hk2_phk2, espresso_hk2_phk2]}
     block02.pump_pk: {legacy: [comfort_pkes, palletti_ii_pk, espresso_pk]}
+
+compact:
+  address: 0x0D
+  extra:
+    fw_version: {platform: text_sensor, source: version}
+    display_text: {platform: text_sensor, source: display_0f}
+  fields:
+    block01.clock: {kind: compact_timestamp}
+    block01.fatv_raw: {legacy: [compact_fa_tv]}
+    block01.fatr_raw: {legacy: [compact_fa_tr]}
+    block01.ti_set_raw: {legacy: [compact_ti_s]}
+    block01.tv_set_raw: {legacy: [compact_tv_s]}
+    block01.two_set_raw: {legacy: [compact_two_s]}
+    block01.boiler_error: {legacy: [compact_status_code]}
+    block01.days: {skip: true}      # same date as the clock
+    block01.minutes: {skip: true}   # same time as the clock
