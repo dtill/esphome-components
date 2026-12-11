@@ -43,6 +43,15 @@ static const char *compact_region(uint16_t a) {
   }
 }
 
+// "memory 0x0001, 1 byte: operating_mode=Heat", or with the region name when
+// the fields are not listed
+static void compact_mem(char *out, size_t o, const char *verb, uint16_t a, uint8_t count, const uint8_t *data) {
+  char fields[144];
+  mem_note(0x0D, a, count, data, fields, sizeof(fields));
+  snprintf(out, o, "%smemory 0x%04X%s, %u byte%s%s", verb, a, fields[0] ? "" : compact_region(a), count,
+           count == 1 ? "" : "s", fields);
+}
+
 static void compact_switches(char *out, size_t n, uint8_t sw) {
   snprintf(out, n, "0x%02X%s%s%s%s", sw, (sw & 0x01) ? " DHW-like-HC" : "",
            (sw & 0x04) ? " optimisation" : "", (sw & 0x10) ? " summer/winter-auto" : "",
@@ -64,8 +73,8 @@ static void note_fd(const uint8_t *f, size_t n, char *out, size_t o) {
   }
   if (f[2] == 0x0D && n >= 6) {  // Compact
     if (f[3] == 0x03 && n >= 9) {
-      const uint16_t a = u16(f + 4);
-      snprintf(out, o, "memory 0x%04X%s, %u bytes", a, compact_region(a), f[6]);
+      const bool full = n >= size_t(8) + f[6];  // FD len 0D 03 addr addr count data chk
+      compact_mem(out, o, "", u16(f + 4), f[6], full ? f + 7 : nullptr);
     } else if (f[3] == 0x14) {
       char sw[64];
       compact_switches(sw, sizeof(sw), f[4]);
@@ -119,11 +128,11 @@ static void note_compact(const uint8_t *f, size_t n, char *out, size_t o) {
   switch (id) {
     case 0x03:
       if (pl == 3)
-        snprintf(out, o, "read memory 0x%04X%s, %u bytes", u16(p), compact_region(u16(p)), p[2]);
+        compact_mem(out, o, "read ", u16(p), p[2], nullptr);
       return;
     case 0x11:
       if (pl >= 6 && is_marker(p, "SET"))
-        snprintf(out, o, "write memory 0x%04X%s, %u bytes", u16(p + 3), compact_region(u16(p + 3)), p[5]);
+        compact_mem(out, o, "write ", u16(p + 3), p[5], pl >= size_t(6) + p[5] ? p + 6 : nullptr);
       return;
     case 0x14: snprintf(out, o, "read switches"); return;
     case 0x15:
@@ -193,7 +202,7 @@ void frame_note(const uint8_t *f, size_t n, char *out, size_t out_size) {
     return;
   if (f[0] == 0xFC || (f[0] >= 0x0F && f[0] <= 0x11))
     return;  // status and display frames are decoded elsewhere
-  char buf[96];
+  char buf[200];
   buf[0] = '\0';
   switch (f[0]) {
     case 0xFD: note_fd(f, n, buf, sizeof(buf)); break;

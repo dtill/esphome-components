@@ -134,235 +134,332 @@ enum EnumId : uint8_t {
   ENUM_COMFORT_OPERATING_MODE,
   ENUM_COMFORT_HEATING_LEVEL,
   ENUM_COMPACT_OPERATING_MODE,
+  ENUM_COMPACT_CONTROL_BY,
   ENUM_COUNT
 };
 
 static const char ENUM_AQUA_SOLAR_STATE_0[] PROGMEM = "Tank overheat";
+static const char ENUM_AQUA_SOLAR_STATE_0_DE[] PROGMEM = "Überhitzung Speicher";
 static const char ENUM_AQUA_SOLAR_STATE_1[] PROGMEM = "Collector overheat";
+static const char ENUM_AQUA_SOLAR_STATE_1_DE[] PROGMEM = "Überhitzung Kollektor";
 static const char ENUM_AQUA_SOLAR_STATE_2[] PROGMEM = "Frost protection";
+static const char ENUM_AQUA_SOLAR_STATE_2_DE[] PROGMEM = "Frostschutz";
 static const char ENUM_AQUA_SOLAR_STATE_3[] PROGMEM = "Charging";
+static const char ENUM_AQUA_SOLAR_STATE_3_DE[] PROGMEM = "Einspeisen";
 static const char ENUM_AQUA_SOLAR_STATE_4[] PROGMEM = "Pump kick";
+static const char ENUM_AQUA_SOLAR_STATE_4_DE[] PROGMEM = "Anschieben";
 static const char ENUM_AQUA_SOLAR_STATE_5[] PROGMEM = "Start delay";
+static const char ENUM_AQUA_SOLAR_STATE_5_DE[] PROGMEM = "Einschaltverzögerung";
 static const char ENUM_AQUA_SOLAR_STATE_6[] PROGMEM = "Manual";
+static const char ENUM_AQUA_SOLAR_STATE_6_DE[] PROGMEM = "Manuell";
 static const char ENUM_AQUA_SOLAR_STATE_7[] PROGMEM = "Fault shutdown";
+static const char ENUM_AQUA_SOLAR_STATE_7_DE[] PROGMEM = "Störabschaltung";
 static const char ENUM_AQUA_SOLAR_STATE_8[] PROGMEM = "Switched off";
+static const char ENUM_AQUA_SOLAR_STATE_8_DE[] PROGMEM = "Abgeschaltet";
 static const EnumText ENUM_AQUA_SOLAR_STATE_ITEMS[] PROGMEM = {
-    {0, ENUM_AQUA_SOLAR_STATE_0},
-    {1, ENUM_AQUA_SOLAR_STATE_1},
-    {2, ENUM_AQUA_SOLAR_STATE_2},
-    {3, ENUM_AQUA_SOLAR_STATE_3},
-    {4, ENUM_AQUA_SOLAR_STATE_4},
-    {5, ENUM_AQUA_SOLAR_STATE_5},
-    {6, ENUM_AQUA_SOLAR_STATE_6},
-    {7, ENUM_AQUA_SOLAR_STATE_7},
-    {8, ENUM_AQUA_SOLAR_STATE_8},
+    {0, ENUM_AQUA_SOLAR_STATE_0, ENUM_AQUA_SOLAR_STATE_0_DE},
+    {1, ENUM_AQUA_SOLAR_STATE_1, ENUM_AQUA_SOLAR_STATE_1_DE},
+    {2, ENUM_AQUA_SOLAR_STATE_2, ENUM_AQUA_SOLAR_STATE_2_DE},
+    {3, ENUM_AQUA_SOLAR_STATE_3, ENUM_AQUA_SOLAR_STATE_3_DE},
+    {4, ENUM_AQUA_SOLAR_STATE_4, ENUM_AQUA_SOLAR_STATE_4_DE},
+    {5, ENUM_AQUA_SOLAR_STATE_5, ENUM_AQUA_SOLAR_STATE_5_DE},
+    {6, ENUM_AQUA_SOLAR_STATE_6, ENUM_AQUA_SOLAR_STATE_6_DE},
+    {7, ENUM_AQUA_SOLAR_STATE_7, ENUM_AQUA_SOLAR_STATE_7_DE},
+    {8, ENUM_AQUA_SOLAR_STATE_8, ENUM_AQUA_SOLAR_STATE_8_DE},
 };
 
 static const char ENUM_AQUA_ERROR_CODE_0[] PROGMEM = "No error";
+static const char ENUM_AQUA_ERROR_CODE_0_DE[] PROGMEM = "Kein Fehler";
 static const char ENUM_AQUA_ERROR_CODE_1[] PROGMEM = "Flow in solar circuit blocked or pump defective";
+static const char ENUM_AQUA_ERROR_CODE_1_DE[] PROGMEM = "Durchfluss im Solarkreis blockiert oder Pumpe defekt";
 static const char ENUM_AQUA_ERROR_CODE_2[] PROGMEM = "Air in the system";
+static const char ENUM_AQUA_ERROR_CODE_2_DE[] PROGMEM = "Luft in der Anlage";
 static const char ENUM_AQUA_ERROR_CODE_3[] PROGMEM = "No flow during frost protection";
+static const char ENUM_AQUA_ERROR_CODE_3_DE[] PROGMEM = "Kein Durchfluss bei Frostschutz";
 static const char ENUM_AQUA_ERROR_CODE_4[] PROGMEM = "Collector flow and return swapped";
+static const char ENUM_AQUA_ERROR_CODE_4_DE[] PROGMEM = "Kollektorvorlauf und -rücklauf vertauscht";
 static const char ENUM_AQUA_ERROR_CODE_5[] PROGMEM = "Check valve leaking";
+static const char ENUM_AQUA_ERROR_CODE_5_DE[] PROGMEM = "Rückschlagventil undicht";
 static const char ENUM_AQUA_ERROR_CODE_6[] PROGMEM = "Wrong time";
+static const char ENUM_AQUA_ERROR_CODE_6_DE[] PROGMEM = "Uhrzeit falsch";
 static const char ENUM_AQUA_ERROR_CODE_7[] PROGMEM = "Pressure drop in the system";
+static const char ENUM_AQUA_ERROR_CODE_7_DE[] PROGMEM = "Druckverlust in der Anlage";
 static const char ENUM_AQUA_ERROR_CODE_8[] PROGMEM = "Flow rate too high";
+static const char ENUM_AQUA_ERROR_CODE_8_DE[] PROGMEM = "Durchfluss zu hoch";
 static const char ENUM_AQUA_ERROR_CODE_9[] PROGMEM = "Hydraulic connection faulty";
+static const char ENUM_AQUA_ERROR_CODE_9_DE[] PROGMEM = "Hydraulischer Anschluss fehlerhaft";
 static const char ENUM_AQUA_ERROR_CODE_10[] PROGMEM = "System not frost-proof";
+static const char ENUM_AQUA_ERROR_CODE_10_DE[] PROGMEM = "Anlage nicht frostsicher";
 static const char ENUM_AQUA_ERROR_CODE_11[] PROGMEM = "No permanent power supply";
+static const char ENUM_AQUA_ERROR_CODE_11_DE[] PROGMEM = "Keine Dauerspannung";
 static const char ENUM_AQUA_ERROR_CODE_12[] PROGMEM = "Tank sensor, diverter valve or heat exchanger problem";
+static const char ENUM_AQUA_ERROR_CODE_12_DE[] PROGMEM = "Problem Speicherfühler, Umschaltventil oder Wärmetauscher";
 static const char ENUM_AQUA_ERROR_CODE_13[] PROGMEM = "Flow rate too low";
+static const char ENUM_AQUA_ERROR_CODE_13_DE[] PROGMEM = "Durchfluss zu gering";
 static const char ENUM_AQUA_ERROR_CODE_14[] PROGMEM = "Tank undercooled";
+static const char ENUM_AQUA_ERROR_CODE_14_DE[] PROGMEM = "Speicher unterkühlt";
 static const char ENUM_AQUA_ERROR_CODE_22[] PROGMEM = "Sensor TSA defective";
+static const char ENUM_AQUA_ERROR_CODE_22_DE[] PROGMEM = "Fühler TSA defekt";
 static const char ENUM_AQUA_ERROR_CODE_23[] PROGMEM = "Sensor TSE defective";
+static const char ENUM_AQUA_ERROR_CODE_23_DE[] PROGMEM = "Fühler TSE defekt";
 static const char ENUM_AQUA_ERROR_CODE_24[] PROGMEM = "Sensor TWU defective";
+static const char ENUM_AQUA_ERROR_CODE_24_DE[] PROGMEM = "Fühler TWU defekt";
 static const char ENUM_AQUA_ERROR_CODE_26[] PROGMEM = "Sensor TWU2 defective";
+static const char ENUM_AQUA_ERROR_CODE_26_DE[] PROGMEM = "Fühler TWU2 defekt";
 static const char ENUM_AQUA_ERROR_CODE_34[] PROGMEM = "Tank overheated";
+static const char ENUM_AQUA_ERROR_CODE_34_DE[] PROGMEM = "Speicher überhitzt";
 static const char ENUM_AQUA_ERROR_CODE_35[] PROGMEM = "Tank 2 overheated";
+static const char ENUM_AQUA_ERROR_CODE_35_DE[] PROGMEM = "Speicher 2 überhitzt";
 static const char ENUM_AQUA_ERROR_CODE_50[] PROGMEM = "Frost risk";
+static const char ENUM_AQUA_ERROR_CODE_50_DE[] PROGMEM = "Frostgefahr";
 static const EnumText ENUM_AQUA_ERROR_CODE_ITEMS[] PROGMEM = {
-    {0, ENUM_AQUA_ERROR_CODE_0},
-    {1, ENUM_AQUA_ERROR_CODE_1},
-    {2, ENUM_AQUA_ERROR_CODE_2},
-    {3, ENUM_AQUA_ERROR_CODE_3},
-    {4, ENUM_AQUA_ERROR_CODE_4},
-    {5, ENUM_AQUA_ERROR_CODE_5},
-    {6, ENUM_AQUA_ERROR_CODE_6},
-    {7, ENUM_AQUA_ERROR_CODE_7},
-    {8, ENUM_AQUA_ERROR_CODE_8},
-    {9, ENUM_AQUA_ERROR_CODE_9},
-    {10, ENUM_AQUA_ERROR_CODE_10},
-    {11, ENUM_AQUA_ERROR_CODE_11},
-    {12, ENUM_AQUA_ERROR_CODE_12},
-    {13, ENUM_AQUA_ERROR_CODE_13},
-    {14, ENUM_AQUA_ERROR_CODE_14},
-    {22, ENUM_AQUA_ERROR_CODE_22},
-    {23, ENUM_AQUA_ERROR_CODE_23},
-    {24, ENUM_AQUA_ERROR_CODE_24},
-    {26, ENUM_AQUA_ERROR_CODE_26},
-    {34, ENUM_AQUA_ERROR_CODE_34},
-    {35, ENUM_AQUA_ERROR_CODE_35},
-    {50, ENUM_AQUA_ERROR_CODE_50},
+    {0, ENUM_AQUA_ERROR_CODE_0, ENUM_AQUA_ERROR_CODE_0_DE},
+    {1, ENUM_AQUA_ERROR_CODE_1, ENUM_AQUA_ERROR_CODE_1_DE},
+    {2, ENUM_AQUA_ERROR_CODE_2, ENUM_AQUA_ERROR_CODE_2_DE},
+    {3, ENUM_AQUA_ERROR_CODE_3, ENUM_AQUA_ERROR_CODE_3_DE},
+    {4, ENUM_AQUA_ERROR_CODE_4, ENUM_AQUA_ERROR_CODE_4_DE},
+    {5, ENUM_AQUA_ERROR_CODE_5, ENUM_AQUA_ERROR_CODE_5_DE},
+    {6, ENUM_AQUA_ERROR_CODE_6, ENUM_AQUA_ERROR_CODE_6_DE},
+    {7, ENUM_AQUA_ERROR_CODE_7, ENUM_AQUA_ERROR_CODE_7_DE},
+    {8, ENUM_AQUA_ERROR_CODE_8, ENUM_AQUA_ERROR_CODE_8_DE},
+    {9, ENUM_AQUA_ERROR_CODE_9, ENUM_AQUA_ERROR_CODE_9_DE},
+    {10, ENUM_AQUA_ERROR_CODE_10, ENUM_AQUA_ERROR_CODE_10_DE},
+    {11, ENUM_AQUA_ERROR_CODE_11, ENUM_AQUA_ERROR_CODE_11_DE},
+    {12, ENUM_AQUA_ERROR_CODE_12, ENUM_AQUA_ERROR_CODE_12_DE},
+    {13, ENUM_AQUA_ERROR_CODE_13, ENUM_AQUA_ERROR_CODE_13_DE},
+    {14, ENUM_AQUA_ERROR_CODE_14, ENUM_AQUA_ERROR_CODE_14_DE},
+    {22, ENUM_AQUA_ERROR_CODE_22, ENUM_AQUA_ERROR_CODE_22_DE},
+    {23, ENUM_AQUA_ERROR_CODE_23, ENUM_AQUA_ERROR_CODE_23_DE},
+    {24, ENUM_AQUA_ERROR_CODE_24, ENUM_AQUA_ERROR_CODE_24_DE},
+    {26, ENUM_AQUA_ERROR_CODE_26, ENUM_AQUA_ERROR_CODE_26_DE},
+    {34, ENUM_AQUA_ERROR_CODE_34, ENUM_AQUA_ERROR_CODE_34_DE},
+    {35, ENUM_AQUA_ERROR_CODE_35, ENUM_AQUA_ERROR_CODE_35_DE},
+    {50, ENUM_AQUA_ERROR_CODE_50, ENUM_AQUA_ERROR_CODE_50_DE},
 };
 
 static const char ENUM_AQUA_FROST_STATE_0[] PROGMEM = "Off";
+static const char ENUM_AQUA_FROST_STATE_0_DE[] PROGMEM = "Aus";
 static const char ENUM_AQUA_FROST_STATE_1[] PROGMEM = "Flushing";
+static const char ENUM_AQUA_FROST_STATE_1_DE[] PROGMEM = "Spülen";
 static const char ENUM_AQUA_FROST_STATE_2[] PROGMEM = "Phase out";
+static const char ENUM_AQUA_FROST_STATE_2_DE[] PROGMEM = "Ausphase";
 static const char ENUM_AQUA_FROST_STATE_3[] PROGMEM = "Phase in";
+static const char ENUM_AQUA_FROST_STATE_3_DE[] PROGMEM = "Einphase";
 static const char ENUM_AQUA_FROST_STATE_4[] PROGMEM = "Charging";
+static const char ENUM_AQUA_FROST_STATE_4_DE[] PROGMEM = "Einspeisen";
 static const char ENUM_AQUA_FROST_STATE_5[] PROGMEM = "Continuous";
+static const char ENUM_AQUA_FROST_STATE_5_DE[] PROGMEM = "Dauer";
 static const char ENUM_AQUA_FROST_STATE_6[] PROGMEM = "Fault";
+static const char ENUM_AQUA_FROST_STATE_6_DE[] PROGMEM = "Störung";
 static const EnumText ENUM_AQUA_FROST_STATE_ITEMS[] PROGMEM = {
-    {0, ENUM_AQUA_FROST_STATE_0},
-    {1, ENUM_AQUA_FROST_STATE_1},
-    {2, ENUM_AQUA_FROST_STATE_2},
-    {3, ENUM_AQUA_FROST_STATE_3},
-    {4, ENUM_AQUA_FROST_STATE_4},
-    {5, ENUM_AQUA_FROST_STATE_5},
-    {6, ENUM_AQUA_FROST_STATE_6},
+    {0, ENUM_AQUA_FROST_STATE_0, ENUM_AQUA_FROST_STATE_0_DE},
+    {1, ENUM_AQUA_FROST_STATE_1, ENUM_AQUA_FROST_STATE_1_DE},
+    {2, ENUM_AQUA_FROST_STATE_2, ENUM_AQUA_FROST_STATE_2_DE},
+    {3, ENUM_AQUA_FROST_STATE_3, ENUM_AQUA_FROST_STATE_3_DE},
+    {4, ENUM_AQUA_FROST_STATE_4, ENUM_AQUA_FROST_STATE_4_DE},
+    {5, ENUM_AQUA_FROST_STATE_5, ENUM_AQUA_FROST_STATE_5_DE},
+    {6, ENUM_AQUA_FROST_STATE_6, ENUM_AQUA_FROST_STATE_6_DE},
 };
 
 static const char ENUM_AQUA_OPERATING_MODE_0[] PROGMEM = "Auto";
 static const char ENUM_AQUA_OPERATING_MODE_1[] PROGMEM = "Off";
+static const char ENUM_AQUA_OPERATING_MODE_1_DE[] PROGMEM = "Aus";
 static const char ENUM_AQUA_OPERATING_MODE_2[] PROGMEM = "Test";
 static const char ENUM_AQUA_OPERATING_MODE_3[] PROGMEM = "Manual";
+static const char ENUM_AQUA_OPERATING_MODE_3_DE[] PROGMEM = "Hand";
 static const EnumText ENUM_AQUA_OPERATING_MODE_ITEMS[] PROGMEM = {
-    {0, ENUM_AQUA_OPERATING_MODE_0},
-    {1, ENUM_AQUA_OPERATING_MODE_1},
-    {2, ENUM_AQUA_OPERATING_MODE_2},
-    {3, ENUM_AQUA_OPERATING_MODE_3},
+    {0, ENUM_AQUA_OPERATING_MODE_0, ENUM_AQUA_OPERATING_MODE_0},
+    {1, ENUM_AQUA_OPERATING_MODE_1, ENUM_AQUA_OPERATING_MODE_1_DE},
+    {2, ENUM_AQUA_OPERATING_MODE_2, ENUM_AQUA_OPERATING_MODE_2},
+    {3, ENUM_AQUA_OPERATING_MODE_3, ENUM_AQUA_OPERATING_MODE_3_DE},
 };
 
 static const char ENUM_AQUA_MEDIUM_0[] PROGMEM = "Glycol";
+static const char ENUM_AQUA_MEDIUM_0_DE[] PROGMEM = "Glykol";
 static const char ENUM_AQUA_MEDIUM_1[] PROGMEM = "Water";
+static const char ENUM_AQUA_MEDIUM_1_DE[] PROGMEM = "Wasser";
 static const EnumText ENUM_AQUA_MEDIUM_ITEMS[] PROGMEM = {
-    {0, ENUM_AQUA_MEDIUM_0},
-    {1, ENUM_AQUA_MEDIUM_1},
+    {0, ENUM_AQUA_MEDIUM_0, ENUM_AQUA_MEDIUM_0_DE},
+    {1, ENUM_AQUA_MEDIUM_1, ENUM_AQUA_MEDIUM_1_DE},
 };
 
 static const char ENUM_AQUA_TANK_STRATEGY_0[] PROGMEM = "Priority";
+static const char ENUM_AQUA_TANK_STRATEGY_0_DE[] PROGMEM = "Vorrang";
 static const char ENUM_AQUA_TANK_STRATEGY_1[] PROGMEM = "Parallel";
 static const char ENUM_AQUA_TANK_STRATEGY_2[] PROGMEM = "Maximum";
 static const EnumText ENUM_AQUA_TANK_STRATEGY_ITEMS[] PROGMEM = {
-    {0, ENUM_AQUA_TANK_STRATEGY_0},
-    {1, ENUM_AQUA_TANK_STRATEGY_1},
-    {2, ENUM_AQUA_TANK_STRATEGY_2},
+    {0, ENUM_AQUA_TANK_STRATEGY_0, ENUM_AQUA_TANK_STRATEGY_0_DE},
+    {1, ENUM_AQUA_TANK_STRATEGY_1, ENUM_AQUA_TANK_STRATEGY_1},
+    {2, ENUM_AQUA_TANK_STRATEGY_2, ENUM_AQUA_TANK_STRATEGY_2},
 };
 
 static const char ENUM_AQUA_LANGUAGE_0[] PROGMEM = "German";
+static const char ENUM_AQUA_LANGUAGE_0_DE[] PROGMEM = "Deutsch";
 static const char ENUM_AQUA_LANGUAGE_1[] PROGMEM = "English";
+static const char ENUM_AQUA_LANGUAGE_1_DE[] PROGMEM = "Englisch";
 static const char ENUM_AQUA_LANGUAGE_2[] PROGMEM = "French";
+static const char ENUM_AQUA_LANGUAGE_2_DE[] PROGMEM = "Französisch";
 static const char ENUM_AQUA_LANGUAGE_3[] PROGMEM = "Italian";
+static const char ENUM_AQUA_LANGUAGE_3_DE[] PROGMEM = "Italienisch";
 static const char ENUM_AQUA_LANGUAGE_4[] PROGMEM = "Polish";
+static const char ENUM_AQUA_LANGUAGE_4_DE[] PROGMEM = "Polnisch";
 static const EnumText ENUM_AQUA_LANGUAGE_ITEMS[] PROGMEM = {
-    {0, ENUM_AQUA_LANGUAGE_0},
-    {1, ENUM_AQUA_LANGUAGE_1},
-    {2, ENUM_AQUA_LANGUAGE_2},
-    {3, ENUM_AQUA_LANGUAGE_3},
-    {4, ENUM_AQUA_LANGUAGE_4},
+    {0, ENUM_AQUA_LANGUAGE_0, ENUM_AQUA_LANGUAGE_0_DE},
+    {1, ENUM_AQUA_LANGUAGE_1, ENUM_AQUA_LANGUAGE_1_DE},
+    {2, ENUM_AQUA_LANGUAGE_2, ENUM_AQUA_LANGUAGE_2_DE},
+    {3, ENUM_AQUA_LANGUAGE_3, ENUM_AQUA_LANGUAGE_3_DE},
+    {4, ENUM_AQUA_LANGUAGE_4, ENUM_AQUA_LANGUAGE_4_DE},
 };
 
 static const char ENUM_AQUA_II_STATE_0[] PROGMEM = "Waiting for sun";
+static const char ENUM_AQUA_II_STATE_0_DE[] PROGMEM = "Warten auf Sonne";
 static const char ENUM_AQUA_II_STATE_1[] PROGMEM = "Frost protection";
+static const char ENUM_AQUA_II_STATE_1_DE[] PROGMEM = "Frostschutz";
 static const char ENUM_AQUA_II_STATE_2[] PROGMEM = "Pump kick";
+static const char ENUM_AQUA_II_STATE_2_DE[] PROGMEM = "Anschieben";
 static const char ENUM_AQUA_II_STATE_3[] PROGMEM = "Start delay";
+static const char ENUM_AQUA_II_STATE_3_DE[] PROGMEM = "Einschaltverzögerung";
 static const char ENUM_AQUA_II_STATE_4[] PROGMEM = "Charging";
+static const char ENUM_AQUA_II_STATE_4_DE[] PROGMEM = "Einspeisen";
 static const char ENUM_AQUA_II_STATE_5[] PROGMEM = "Tank full";
+static const char ENUM_AQUA_II_STATE_5_DE[] PROGMEM = "Speicher voll";
 static const char ENUM_AQUA_II_STATE_6[] PROGMEM = "Collector overheat";
+static const char ENUM_AQUA_II_STATE_6_DE[] PROGMEM = "Überhitzung Kollektor";
 static const char ENUM_AQUA_II_STATE_7[] PROGMEM = "Manual (test, hand, off)";
+static const char ENUM_AQUA_II_STATE_7_DE[] PROGMEM = "Manuell (Test, Hand, Aus)";
 static const char ENUM_AQUA_II_STATE_8[] PROGMEM = "Measuring";
+static const char ENUM_AQUA_II_STATE_8_DE[] PROGMEM = "Messen";
 static const char ENUM_AQUA_II_STATE_9[] PROGMEM = "Fault shutdown";
+static const char ENUM_AQUA_II_STATE_9_DE[] PROGMEM = "Störabschaltung";
 static const EnumText ENUM_AQUA_II_STATE_ITEMS[] PROGMEM = {
-    {0, ENUM_AQUA_II_STATE_0},
-    {1, ENUM_AQUA_II_STATE_1},
-    {2, ENUM_AQUA_II_STATE_2},
-    {3, ENUM_AQUA_II_STATE_3},
-    {4, ENUM_AQUA_II_STATE_4},
-    {5, ENUM_AQUA_II_STATE_5},
-    {6, ENUM_AQUA_II_STATE_6},
-    {7, ENUM_AQUA_II_STATE_7},
-    {8, ENUM_AQUA_II_STATE_8},
-    {9, ENUM_AQUA_II_STATE_9},
+    {0, ENUM_AQUA_II_STATE_0, ENUM_AQUA_II_STATE_0_DE},
+    {1, ENUM_AQUA_II_STATE_1, ENUM_AQUA_II_STATE_1_DE},
+    {2, ENUM_AQUA_II_STATE_2, ENUM_AQUA_II_STATE_2_DE},
+    {3, ENUM_AQUA_II_STATE_3, ENUM_AQUA_II_STATE_3_DE},
+    {4, ENUM_AQUA_II_STATE_4, ENUM_AQUA_II_STATE_4_DE},
+    {5, ENUM_AQUA_II_STATE_5, ENUM_AQUA_II_STATE_5_DE},
+    {6, ENUM_AQUA_II_STATE_6, ENUM_AQUA_II_STATE_6_DE},
+    {7, ENUM_AQUA_II_STATE_7, ENUM_AQUA_II_STATE_7_DE},
+    {8, ENUM_AQUA_II_STATE_8, ENUM_AQUA_II_STATE_8_DE},
+    {9, ENUM_AQUA_II_STATE_9, ENUM_AQUA_II_STATE_9_DE},
 };
 
 static const char ENUM_COMFORT_BOILER_ERROR_255[] PROGMEM = "No error (assumed)";
+static const char ENUM_COMFORT_BOILER_ERROR_255_DE[] PROGMEM = "Kein Fehler (angenommen)";
 static const char ENUM_COMFORT_BOILER_ERROR_65535[] PROGMEM = "No error";
+static const char ENUM_COMFORT_BOILER_ERROR_65535_DE[] PROGMEM = "Kein Fehler";
 static const EnumText ENUM_COMFORT_BOILER_ERROR_ITEMS[] PROGMEM = {
-    {255, ENUM_COMFORT_BOILER_ERROR_255},
-    {65535, ENUM_COMFORT_BOILER_ERROR_65535},
+    {255, ENUM_COMFORT_BOILER_ERROR_255, ENUM_COMFORT_BOILER_ERROR_255_DE},
+    {65535, ENUM_COMFORT_BOILER_ERROR_65535, ENUM_COMFORT_BOILER_ERROR_65535_DE},
 };
 
 static const char ENUM_COMFORT_OPERATING_MODE_0[] PROGMEM = "Auto program 1";
+static const char ENUM_COMFORT_OPERATING_MODE_0_DE[] PROGMEM = "Automatik 1";
 static const char ENUM_COMFORT_OPERATING_MODE_1[] PROGMEM = "Auto program 2";
+static const char ENUM_COMFORT_OPERATING_MODE_1_DE[] PROGMEM = "Automatik 2";
 static const char ENUM_COMFORT_OPERATING_MODE_2[] PROGMEM = "Auto program 3";
+static const char ENUM_COMFORT_OPERATING_MODE_2_DE[] PROGMEM = "Automatik 3";
 static const char ENUM_COMFORT_OPERATING_MODE_3[] PROGMEM = "Continuous heating";
+static const char ENUM_COMFORT_OPERATING_MODE_3_DE[] PROGMEM = "Dauernd Heizen";
 static const char ENUM_COMFORT_OPERATING_MODE_4[] PROGMEM = "Continuous comfort";
+static const char ENUM_COMFORT_OPERATING_MODE_4_DE[] PROGMEM = "Dauernd Komfort";
 static const char ENUM_COMFORT_OPERATING_MODE_5[] PROGMEM = "Continuous reduced";
+static const char ENUM_COMFORT_OPERATING_MODE_5_DE[] PROGMEM = "Dauernd Absenken";
 static const char ENUM_COMFORT_OPERATING_MODE_6[] PROGMEM = "Summer mode";
+static const char ENUM_COMFORT_OPERATING_MODE_6_DE[] PROGMEM = "Sommer";
 static const char ENUM_COMFORT_OPERATING_MODE_7[] PROGMEM = "Off";
+static const char ENUM_COMFORT_OPERATING_MODE_7_DE[] PROGMEM = "Aus";
 static const char ENUM_COMFORT_OPERATING_MODE_8[] PROGMEM = "Party";
 static const char ENUM_COMFORT_OPERATING_MODE_12[] PROGMEM = "Manual";
+static const char ENUM_COMFORT_OPERATING_MODE_12_DE[] PROGMEM = "Hand";
 static const char ENUM_COMFORT_OPERATING_MODE_13[] PROGMEM = "Test";
 static const char ENUM_COMFORT_OPERATING_MODE_14[] PROGMEM = "Chimney sweep";
+static const char ENUM_COMFORT_OPERATING_MODE_14_DE[] PROGMEM = "Kaminfeger";
 static const EnumText ENUM_COMFORT_OPERATING_MODE_ITEMS[] PROGMEM = {
-    {0, ENUM_COMFORT_OPERATING_MODE_0},
-    {1, ENUM_COMFORT_OPERATING_MODE_1},
-    {2, ENUM_COMFORT_OPERATING_MODE_2},
-    {3, ENUM_COMFORT_OPERATING_MODE_3},
-    {4, ENUM_COMFORT_OPERATING_MODE_4},
-    {5, ENUM_COMFORT_OPERATING_MODE_5},
-    {6, ENUM_COMFORT_OPERATING_MODE_6},
-    {7, ENUM_COMFORT_OPERATING_MODE_7},
-    {8, ENUM_COMFORT_OPERATING_MODE_8},
-    {12, ENUM_COMFORT_OPERATING_MODE_12},
-    {13, ENUM_COMFORT_OPERATING_MODE_13},
-    {14, ENUM_COMFORT_OPERATING_MODE_14},
+    {0, ENUM_COMFORT_OPERATING_MODE_0, ENUM_COMFORT_OPERATING_MODE_0_DE},
+    {1, ENUM_COMFORT_OPERATING_MODE_1, ENUM_COMFORT_OPERATING_MODE_1_DE},
+    {2, ENUM_COMFORT_OPERATING_MODE_2, ENUM_COMFORT_OPERATING_MODE_2_DE},
+    {3, ENUM_COMFORT_OPERATING_MODE_3, ENUM_COMFORT_OPERATING_MODE_3_DE},
+    {4, ENUM_COMFORT_OPERATING_MODE_4, ENUM_COMFORT_OPERATING_MODE_4_DE},
+    {5, ENUM_COMFORT_OPERATING_MODE_5, ENUM_COMFORT_OPERATING_MODE_5_DE},
+    {6, ENUM_COMFORT_OPERATING_MODE_6, ENUM_COMFORT_OPERATING_MODE_6_DE},
+    {7, ENUM_COMFORT_OPERATING_MODE_7, ENUM_COMFORT_OPERATING_MODE_7_DE},
+    {8, ENUM_COMFORT_OPERATING_MODE_8, ENUM_COMFORT_OPERATING_MODE_8},
+    {12, ENUM_COMFORT_OPERATING_MODE_12, ENUM_COMFORT_OPERATING_MODE_12_DE},
+    {13, ENUM_COMFORT_OPERATING_MODE_13, ENUM_COMFORT_OPERATING_MODE_13},
+    {14, ENUM_COMFORT_OPERATING_MODE_14, ENUM_COMFORT_OPERATING_MODE_14_DE},
 };
 
 static const char ENUM_COMFORT_HEATING_LEVEL_0[] PROGMEM = "Off";
+static const char ENUM_COMFORT_HEATING_LEVEL_0_DE[] PROGMEM = "Aus";
 static const char ENUM_COMFORT_HEATING_LEVEL_1[] PROGMEM = "Normal";
 static const char ENUM_COMFORT_HEATING_LEVEL_2[] PROGMEM = "Comfort";
+static const char ENUM_COMFORT_HEATING_LEVEL_2_DE[] PROGMEM = "Komfort";
 static const char ENUM_COMFORT_HEATING_LEVEL_3[] PROGMEM = "Reduced";
+static const char ENUM_COMFORT_HEATING_LEVEL_3_DE[] PROGMEM = "Absenken";
 static const EnumText ENUM_COMFORT_HEATING_LEVEL_ITEMS[] PROGMEM = {
-    {0, ENUM_COMFORT_HEATING_LEVEL_0},
-    {1, ENUM_COMFORT_HEATING_LEVEL_1},
-    {2, ENUM_COMFORT_HEATING_LEVEL_2},
-    {3, ENUM_COMFORT_HEATING_LEVEL_3},
+    {0, ENUM_COMFORT_HEATING_LEVEL_0, ENUM_COMFORT_HEATING_LEVEL_0_DE},
+    {1, ENUM_COMFORT_HEATING_LEVEL_1, ENUM_COMFORT_HEATING_LEVEL_1},
+    {2, ENUM_COMFORT_HEATING_LEVEL_2, ENUM_COMFORT_HEATING_LEVEL_2_DE},
+    {3, ENUM_COMFORT_HEATING_LEVEL_3, ENUM_COMFORT_HEATING_LEVEL_3_DE},
 };
 
 static const char ENUM_COMPACT_OPERATING_MODE_0[] PROGMEM = "Auto1";
 static const char ENUM_COMPACT_OPERATING_MODE_1[] PROGMEM = "Auto2";
 static const char ENUM_COMPACT_OPERATING_MODE_2[] PROGMEM = "Auto3";
 static const char ENUM_COMPACT_OPERATING_MODE_3[] PROGMEM = "Heat";
+static const char ENUM_COMPACT_OPERATING_MODE_3_DE[] PROGMEM = "Heizen";
 static const char ENUM_COMPACT_OPERATING_MODE_4[] PROGMEM = "Comfort";
+static const char ENUM_COMPACT_OPERATING_MODE_4_DE[] PROGMEM = "Komfort";
 static const char ENUM_COMPACT_OPERATING_MODE_5[] PROGMEM = "Reduced";
+static const char ENUM_COMPACT_OPERATING_MODE_5_DE[] PROGMEM = "Absenken";
 static const char ENUM_COMPACT_OPERATING_MODE_6[] PROGMEM = "Summer";
+static const char ENUM_COMPACT_OPERATING_MODE_6_DE[] PROGMEM = "Sommer";
 static const char ENUM_COMPACT_OPERATING_MODE_7[] PROGMEM = "Off";
+static const char ENUM_COMPACT_OPERATING_MODE_7_DE[] PROGMEM = "Anlage aus";
 static const char ENUM_COMPACT_OPERATING_MODE_8[] PROGMEM = "Party";
 static const char ENUM_COMPACT_OPERATING_MODE_9[] PROGMEM = "External reduced";
+static const char ENUM_COMPACT_OPERATING_MODE_9_DE[] PROGMEM = "Ext. Absenken";
 static const char ENUM_COMPACT_OPERATING_MODE_10[] PROGMEM = "Screed drying";
+static const char ENUM_COMPACT_OPERATING_MODE_10_DE[] PROGMEM = "Estrich";
 static const char ENUM_COMPACT_OPERATING_MODE_11[] PROGMEM = "Holiday";
+static const char ENUM_COMPACT_OPERATING_MODE_11_DE[] PROGMEM = "Ferien";
 static const char ENUM_COMPACT_OPERATING_MODE_12[] PROGMEM = "Manual";
+static const char ENUM_COMPACT_OPERATING_MODE_12_DE[] PROGMEM = "Hand";
 static const char ENUM_COMPACT_OPERATING_MODE_13[] PROGMEM = "Test";
 static const char ENUM_COMPACT_OPERATING_MODE_14[] PROGMEM = "Chimney sweep";
+static const char ENUM_COMPACT_OPERATING_MODE_14_DE[] PROGMEM = "Kaminfeger";
 static const char ENUM_COMPACT_OPERATING_MODE_15[] PROGMEM = "External manual";
+static const char ENUM_COMPACT_OPERATING_MODE_15_DE[] PROGMEM = "Ext. Hand";
 static const EnumText ENUM_COMPACT_OPERATING_MODE_ITEMS[] PROGMEM = {
-    {0, ENUM_COMPACT_OPERATING_MODE_0},
-    {1, ENUM_COMPACT_OPERATING_MODE_1},
-    {2, ENUM_COMPACT_OPERATING_MODE_2},
-    {3, ENUM_COMPACT_OPERATING_MODE_3},
-    {4, ENUM_COMPACT_OPERATING_MODE_4},
-    {5, ENUM_COMPACT_OPERATING_MODE_5},
-    {6, ENUM_COMPACT_OPERATING_MODE_6},
-    {7, ENUM_COMPACT_OPERATING_MODE_7},
-    {8, ENUM_COMPACT_OPERATING_MODE_8},
-    {9, ENUM_COMPACT_OPERATING_MODE_9},
-    {10, ENUM_COMPACT_OPERATING_MODE_10},
-    {11, ENUM_COMPACT_OPERATING_MODE_11},
-    {12, ENUM_COMPACT_OPERATING_MODE_12},
-    {13, ENUM_COMPACT_OPERATING_MODE_13},
-    {14, ENUM_COMPACT_OPERATING_MODE_14},
-    {15, ENUM_COMPACT_OPERATING_MODE_15},
+    {0, ENUM_COMPACT_OPERATING_MODE_0, ENUM_COMPACT_OPERATING_MODE_0},
+    {1, ENUM_COMPACT_OPERATING_MODE_1, ENUM_COMPACT_OPERATING_MODE_1},
+    {2, ENUM_COMPACT_OPERATING_MODE_2, ENUM_COMPACT_OPERATING_MODE_2},
+    {3, ENUM_COMPACT_OPERATING_MODE_3, ENUM_COMPACT_OPERATING_MODE_3_DE},
+    {4, ENUM_COMPACT_OPERATING_MODE_4, ENUM_COMPACT_OPERATING_MODE_4_DE},
+    {5, ENUM_COMPACT_OPERATING_MODE_5, ENUM_COMPACT_OPERATING_MODE_5_DE},
+    {6, ENUM_COMPACT_OPERATING_MODE_6, ENUM_COMPACT_OPERATING_MODE_6_DE},
+    {7, ENUM_COMPACT_OPERATING_MODE_7, ENUM_COMPACT_OPERATING_MODE_7_DE},
+    {8, ENUM_COMPACT_OPERATING_MODE_8, ENUM_COMPACT_OPERATING_MODE_8},
+    {9, ENUM_COMPACT_OPERATING_MODE_9, ENUM_COMPACT_OPERATING_MODE_9_DE},
+    {10, ENUM_COMPACT_OPERATING_MODE_10, ENUM_COMPACT_OPERATING_MODE_10_DE},
+    {11, ENUM_COMPACT_OPERATING_MODE_11, ENUM_COMPACT_OPERATING_MODE_11_DE},
+    {12, ENUM_COMPACT_OPERATING_MODE_12, ENUM_COMPACT_OPERATING_MODE_12_DE},
+    {13, ENUM_COMPACT_OPERATING_MODE_13, ENUM_COMPACT_OPERATING_MODE_13},
+    {14, ENUM_COMPACT_OPERATING_MODE_14, ENUM_COMPACT_OPERATING_MODE_14_DE},
+    {15, ENUM_COMPACT_OPERATING_MODE_15, ENUM_COMPACT_OPERATING_MODE_15_DE},
+};
+
+static const char ENUM_COMPACT_CONTROL_BY_0[] PROGMEM = "Outside temperature";
+static const char ENUM_COMPACT_CONTROL_BY_0_DE[] PROGMEM = "Außentemperatur";
+static const char ENUM_COMPACT_CONTROL_BY_1[] PROGMEM = "Room temperature";
+static const char ENUM_COMPACT_CONTROL_BY_1_DE[] PROGMEM = "Raumtemperatur";
+static const char ENUM_COMPACT_CONTROL_BY_2[] PROGMEM = "TA/TI combined";
+static const char ENUM_COMPACT_CONTROL_BY_2_DE[] PROGMEM = "TA/TI kombiniert";
+static const EnumText ENUM_COMPACT_CONTROL_BY_ITEMS[] PROGMEM = {
+    {0, ENUM_COMPACT_CONTROL_BY_0, ENUM_COMPACT_CONTROL_BY_0_DE},
+    {1, ENUM_COMPACT_CONTROL_BY_1, ENUM_COMPACT_CONTROL_BY_1_DE},
+    {2, ENUM_COMPACT_CONTROL_BY_2, ENUM_COMPACT_CONTROL_BY_2_DE},
 };
 
 static const EnumDef ENUMS[] PROGMEM = {
@@ -378,6 +475,7 @@ static const EnumDef ENUMS[] PROGMEM = {
     {12, ENUM_COMFORT_OPERATING_MODE_ITEMS},
     {4, ENUM_COMFORT_HEATING_LEVEL_ITEMS},
     {16, ENUM_COMPACT_OPERATING_MODE_ITEMS},
+    {3, ENUM_COMPACT_CONTROL_BY_ITEMS},
 };
 
 // FC .. 0B 01  (systa_aqua::block01)
@@ -666,6 +764,58 @@ static const ClockGroup GROUPS[] PROGMEM = {
     {COMFORT_BLOCK01_CLOCK, 4, {COMFORT_BLOCK01_DAY, COMFORT_BLOCK01_MONTH, COMFORT_BLOCK01_HOUR, COMFORT_BLOCK01_MINUTE}, COMFORT_BLOCK01_CLOCK_FMT, COMFORT_BLOCK01_CLOCK_LABEL},
     {COMPACT_BLOCK01_CLOCK, 4, {COMPACT_BLOCK01_DAY, COMPACT_BLOCK01_MONTH, COMPACT_BLOCK01_HOUR, COMPACT_BLOCK01_MINUTE}, COMPACT_BLOCK01_CLOCK_FMT, COMPACT_BLOCK01_CLOCK_LABEL},
 };
+
+// Memory fields (address-based reads/writes), for the log notes
+static const char LM_0[] PROGMEM = "operating_mode";
+static const char LM_1[] PROGMEM = "ti_heat";
+static const char LM_2[] PROGMEM = "ti_comfort";
+static const char LM_3[] PROGMEM = "ti_reduced";
+static const char LM_4[] PROGMEM = "holiday_start";
+static const char LM_5[] PROGMEM = "holiday_end";
+static const char LM_6[] PROGMEM = "control_by";
+static const char LM_7[] PROGMEM = "curve_base";
+static const char LM_8[] PROGMEM = "curve_slope";
+static const char LM_9[] PROGMEM = "room_influence";
+static const char LM_10[] PROGMEM = "tv_max";
+static const char LM_11[] PROGMEM = "prop_band";
+static const char LM_12[] PROGMEM = "reset_time";
+static const char LM_13[] PROGMEM = "heat_limit";
+static const char LM_14[] PROGMEM = "heat_limit_reduced";
+static const char LM_15[] PROGMEM = "frost_ta";
+static const char LM_16[] PROGMEM = "preheat_time";
+static const char LM_17[] PROGMEM = "room_offset";
+static const char LM_18[] PROGMEM = "ww_normal";
+static const char LM_19[] PROGMEM = "ww_high";
+static const char LM_20[] PROGMEM = "ww_diff";
+static const char LM_21[] PROGMEM = "next_service";
+static const char LM_22[] PROGMEM = "phone";
+static const MemField MEM_FIELDS[] PROGMEM = {
+    // device, address, type, size, flags, enum, scale, label
+    {0x0D, 0x0001, U8, 1, F_ENUM, ENUM_COMPACT_OPERATING_MODE, 1.0f, LM_0},
+    {0x0D, 0x0004, U16, 2, 0, NO_ENUM, 0.1f, LM_1},
+    {0x0D, 0x0006, U16, 2, 0, NO_ENUM, 0.1f, LM_2},
+    {0x0D, 0x0008, U16, 2, 0, NO_ENUM, 0.1f, LM_3},
+    {0x0D, 0x000A, U16, 2, F_DAYS, NO_ENUM, 1.0f, LM_4},
+    {0x0D, 0x000C, U16, 2, F_DAYS, NO_ENUM, 1.0f, LM_5},
+    {0x0D, 0x000E, U8, 1, F_ENUM, ENUM_COMPACT_CONTROL_BY, 1.0f, LM_6},
+    {0x0D, 0x000F, U16, 2, 0, NO_ENUM, 0.1f, LM_7},
+    {0x0D, 0x0011, U16, 2, 0, NO_ENUM, 0.1f, LM_8},
+    {0x0D, 0x0013, U8, 1, 0, NO_ENUM, 0.1f, LM_9},
+    {0x0D, 0x0014, U16, 2, 0, NO_ENUM, 0.1f, LM_10},
+    {0x0D, 0x0016, U8, 1, 0, NO_ENUM, 0.1f, LM_11},
+    {0x0D, 0x0017, U8, 1, 0, NO_ENUM, 1.0f, LM_12},
+    {0x0D, 0x001C, S16, 2, 0, NO_ENUM, 0.1f, LM_13},
+    {0x0D, 0x001E, S16, 2, 0, NO_ENUM, 0.1f, LM_14},
+    {0x0D, 0x0020, S16, 2, 0, NO_ENUM, 0.1f, LM_15},
+    {0x0D, 0x0022, U8, 1, 0, NO_ENUM, 1.0f, LM_16},
+    {0x0D, 0x0023, S8, 1, 0, NO_ENUM, 0.1f, LM_17},
+    {0x0D, 0x0180, U16, 2, 0, NO_ENUM, 0.1f, LM_18},
+    {0x0D, 0x0182, U16, 2, 0, NO_ENUM, 0.1f, LM_19},
+    {0x0D, 0x0184, U8, 1, 0, NO_ENUM, 0.1f, LM_20},
+    {0x0D, 0x01F5, U16, 2, 0, NO_ENUM, 1.0f, LM_21},
+    {0x0D, 0x01F7, STR, 16, 0, NO_ENUM, 1.0f, LM_22},
+};
+static constexpr size_t MEM_FIELD_COUNT = 23;
 
 }  // namespace fields
 }  // namespace systa_reader

@@ -38,6 +38,7 @@ public:
   // config
   void set_log_invalid(bool v) { log_invalid_ = v; }
   void set_sensor_fault_as_nan(bool v) { sensor_fault_as_nan_ = v; }
+  void set_german(bool v) { table_.set_german(v); }
 
   // table-driven fields (kinds.py: field_num / group_num)
   void add_field_sensor(uint8_t field, sensor::Sensor *s) { table_.add_sensor(field, s); }

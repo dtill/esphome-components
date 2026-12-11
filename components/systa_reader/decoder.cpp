@@ -9,6 +9,8 @@
 #include "esphome/core/hal.h"
 #include "esphome/core/log.h"
 #include "systa_fields.h"  // the tables; included in this file only
+#include "mem_note.h"
+#include "frame_note.h"
 
 namespace esphome {
 namespace systa_reader {
@@ -198,11 +200,11 @@ void TableDecoder::on_frame(const std::vector<uint8_t> &frame, bool fault_as_nan
 
     if (b.kind == TEXT) {
       char text[64];
-      if (enum_text(ENUMS, f.enum_id, (uint16_t) raw, text, sizeof(text))) {
+      if (enum_text(ENUMS, f.enum_id, (uint16_t) raw, text, sizeof(text), german_)) {
       } else if (f.flags & F_HEX) {
         snprintf(text, sizeof(text), "0x%0*lX", (int) field_size(f.type) * 2, (unsigned long) raw);
       } else {
-        snprintf(text, sizeof(text), "Unknown (%d)", (int) raw);
+        snprintf(text, sizeof(text), german_ ? "Unbekannt (%d)" : "Unknown (%d)", (int) raw);
       }
       static_cast<text_sensor::TextSensor *>(b.target)->publish_state(text);
       continue;
@@ -326,6 +328,11 @@ void TableDecoder::on_display(uint8_t channel, const uint8_t *data, size_t len) 
     b.last_ms = now;
     ts->publish_state(text);
   }
+}
+
+// Declared in frame_note.h; here because only this file includes the tables.
+void mem_note(uint8_t device, uint16_t address, uint8_t count, const uint8_t *data, char *out, size_t out_size) {
+  mem_note_impl(device, address, count, data, out, out_size);
 }
 
 }  // namespace systa_reader

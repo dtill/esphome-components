@@ -23,7 +23,7 @@ namespace esphome {
 namespace systa_reader {
 namespace fields {
 
-enum FieldType : uint8_t { U8, S8, U16, S16, U32, S32, BCD8 };
+enum FieldType : uint8_t { U8, S8, U16, S16, U32, S32, BCD8, STR };
 
 enum FieldFlag : uint8_t {
   F_LE = 0x01,     // little endian (Aqua II); default big endian
@@ -32,6 +32,7 @@ enum FieldFlag : uint8_t {
   F_CLOCK = 0x08,  // member of a clock group
   F_ASSUMED = 0x10,  // meaning or scale not confirmed
   F_HEX = 0x20,      // code shown as hex (log line, text of unknown values)
+  F_DAYS = 0x40,     // days since 2000-01-01 (memory fields)
 };
 
 static constexpr uint8_t NO_ENUM = 0xFF;
@@ -58,12 +59,26 @@ struct FrameDef {
 
 struct EnumText {
   uint16_t value;
-  const char *text;  // PROGMEM string
+  const char *text;     // PROGMEM string, English
+  const char *text_de;  // PROGMEM string, German (same pointer if equal)
 };
 
 struct EnumDef {
   uint8_t count;
   const EnumText *items;
+};
+
+// Field at a fixed memory address of a device (Compact memory map), used for
+// the plain-text notes of memory read/write frames in the VERBOSE log.
+struct MemField {
+  uint8_t device;     // bus address (0D Compact)
+  uint16_t address;   // memory address
+  uint8_t type;       // FieldType, STR = text (value not shown)
+  uint8_t size;       // bytes
+  uint8_t flags;      // FieldFlag bits (F_ENUM, F_DAYS)
+  uint8_t enum_id;    // index into ENUMS, NO_ENUM = none
+  float scale;        // value = raw * scale
+  const char *label;  // .ksy field id (PROGMEM)
 };
 
 struct ClockGroup {
@@ -117,7 +132,8 @@ inline int32_t read_raw(const uint8_t *frame, const Field &f) {
 }
 
 // Text for an enum value; false if the table has no entry for it.
-inline bool enum_text(const EnumDef *enums, uint8_t enum_id, uint16_t value, char *buf, size_t len) {
+inline bool enum_text(const EnumDef *enums, uint8_t enum_id, uint16_t value, char *buf, size_t len,
+                      bool german = false) {
   if (enum_id == NO_ENUM || len == 0)
     return false;
   EnumDef d;
@@ -126,7 +142,7 @@ inline bool enum_text(const EnumDef *enums, uint8_t enum_id, uint16_t value, cha
     EnumText t;
     memcpy_P(&t, &d.items[i], sizeof(EnumText));
     if (t.value == value) {
-      strncpy_P(buf, t.text, len - 1);
+      strncpy_P(buf, german ? t.text_de : t.text, len - 1);
       buf[len - 1] = '\0';
       return true;
     }

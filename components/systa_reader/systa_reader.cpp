@@ -259,7 +259,7 @@ void SystaReader::log_frame_hex_(const std::vector<uint8_t> &frame,
   // label padded to the longest one ("Expresso II Status", "Cmd to Expresso II"),
   // so the hex lines up; short known frames get their meaning in brackets
 #if ESPHOME_LOG_LEVEL >= ESPHOME_LOG_LEVEL_VERBOSE
-  char note[112];
+  char note[208];
   frame_note(frame.data(), frame.size(), note, sizeof(note));
   ESP_LOGV(TAG, "%-18s HEX: %s%s", label, hex.c_str(), note);
 #endif

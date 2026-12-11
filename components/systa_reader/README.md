@@ -465,6 +465,7 @@ button:
 | `systa_device` | — | Only needed for `expresso_ii`. Aqua, Aqua II, Comfort (with Pelletti, Espresso, Modula) and Compact are decoded without it; the old values `aqua`, `aqua_ii`, `modula`, `espresso`, `palletti_ii`, `compact`, `comfort` are still accepted. |
 | `log_invalid` | `true` | Log frames with a bad checksum as an error |
 | `sensor_fault_as_nan` | `false` | Publish missing/broken temperature sensors as NaN, see [Missing or broken temperature sensors](#missing-or-broken-temperature-sensors) |
+| `language` | `en` | Language of the text sensors (operating modes, heating levels, states, error texts): `en` or `de`. German uses the terms of the Paradigma service software, e.g. `Dauernd Absenken`, `Heizen`, `Einschaltverzögerung`. Log lines stay English |
 | `test_data` | — | List of hex frames (`FC...`, `FD...`, `0F220400...` or `11220400...`) injected every 10 s, for testing without a bus |
 
 Sensors, binary sensors and text sensors need `systa_reader_id` only if the

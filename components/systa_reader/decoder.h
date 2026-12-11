@@ -35,6 +35,9 @@ class TableDecoder {
     bindings_.push_back(Binding{s, 0, 0, channel, 0, DISPLAY_TEXT, false, 0});
   }
 
+  // German texts for enum text sensors (language: de)
+  void set_german(bool v) { german_ = v; }
+
   void on_frame(const std::vector<uint8_t> &frame, bool fault_as_nan);
   void on_version(uint8_t address, uint8_t major, uint8_t minor, uint8_t patch);
   void on_display(uint8_t channel, const uint8_t *text, size_t len);
@@ -57,6 +60,7 @@ class TableDecoder {
   // The Aqua II (24) also sends an Aqua status frame (FC 1F 0B 01) with a
   // binary instead of BCD clock. Set once any frame from 24 was seen.
   bool aqua_ii_seen_{false};
+  bool german_{false};
   std::string display_logged_[2];  // last text logged at INFO, channel 0F / 11
 };
 

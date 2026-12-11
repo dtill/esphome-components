@@ -31,6 +31,7 @@ DEV_FLAGS = {
 CONF_UART_ID = "uart_id"
 CONF_LOG_INVALID = "log_invalid"
 CONF_SENSOR_FAULT_AS_NAN = "sensor_fault_as_nan"
+CONF_LANGUAGE = "language"
 CONF_DEVICES = "systa_device"  # list, e.g. systa_device: [aqua, espresso]
 CONF_TEST_DATA = "test_data"
 
@@ -91,6 +92,8 @@ CONFIG_SCHEMA = cv.Schema({
     cv.Required(CONF_UART_ID): cv.use_id(uart.UARTComponent),
     cv.Optional(CONF_LOG_INVALID, default=True): cv.boolean,
     cv.Optional(CONF_SENSOR_FAULT_AS_NAN, default=False): cv.boolean,
+    # language of the text sensors (operating modes, states, errors)
+    cv.Optional(CONF_LANGUAGE, default="en"): cv.one_of("en", "de", lower=True),
     # only Expresso II still needs it; the other devices are decoded from tables
     cv.Optional(CONF_DEVICES, default=[]): cv.ensure_list(SYSTA_DEVICE),
     cv.Optional(CONF_TEST_DATA): cv.ensure_list(cv.All(cv.string, _validate_test_data)),
@@ -122,6 +125,8 @@ async def to_code(config):
 
     cg.add(var.set_log_invalid(config[CONF_LOG_INVALID]))
     cg.add(var.set_sensor_fault_as_nan(config[CONF_SENSOR_FAULT_AS_NAN]))
+    if config[CONF_LANGUAGE] == "de":
+        cg.add(var.set_german(True))
 
     mask = _devices_to_mask(config[CONF_DEVICES])
     cg.add(var.set_enabled_mask(mask))
