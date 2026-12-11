@@ -1,0 +1,212 @@
+#include "frame_note.h"
+
+#include <cstdio>
+#include <cstring>
+
+namespace esphome {
+namespace systa_reader {
+
+static uint16_t u16(const uint8_t *p) { return (uint16_t(p[0]) << 8) | p[1]; }
+static int16_t s16(const uint8_t *p) { return (int16_t) u16(p); }
+
+static bool is_marker(const uint8_t *p, const char *m) { return memcmp(p, m, 3) == 0; }
+
+// "11.12.2026, 16:11" from days since 2000-01-01 and minutes since midnight
+static void fmt_days_minutes(char *out, size_t n, uint16_t days, uint16_t mins) {
+  int yy = 2000;
+  auto leap = [](int y) { return y % 4 == 0 && (y % 100 != 0 || y % 400 == 0); };
+  while (days >= (leap(yy) ? 366 : 365)) {
+    days -= leap(yy) ? 366 : 365;
+    yy++;
+  }
+  int md[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+  if (leap(yy))
+    md[1] = 29;
+  int mo = 0;
+  while (mo < 11 && days >= md[mo])
+    days -= md[mo++];
+  snprintf(out, n, "%02u.%02u.%04d, %02u:%02u", unsigned(days + 1), unsigned(mo + 1), yy,
+           unsigned(mins / 60), unsigned(mins % 60));
+}
+
+static const char *compact_region(uint16_t a) {
+  switch (a) {
+    case 0x0001: return " heating circuit";
+    case 0x001C: return " limits";
+    case 0x0024: return " heating program 1";
+    case 0x0094: return " heating program 2";
+    case 0x0104: return " heating program 3";
+    case 0x0180: return " hot water";
+    case 0x0185: return " hot water program";
+    case 0x01F5: return " maintenance";
+    default: return "";
+  }
+}
+
+static void compact_switches(char *out, size_t n, uint8_t sw) {
+  snprintf(out, n, "0x%02X%s%s%s%s", sw, (sw & 0x01) ? " DHW-like-HC" : "",
+           (sw & 0x04) ? " optimisation" : "", (sw & 0x10) ? " summer/winter-auto" : "",
+           (sw & 0x40) ? " by-controller" : "");
+}
+
+// FD: firmware announcement or response
+static void note_fd(const uint8_t *f, size_t n, char *out, size_t o) {
+  if (f[2] == 0xAA) {
+    if (n == 8 && f[1] == 0x05) {
+      snprintf(out, o, "FW %u.%u.%u", f[4], f[5], f[6]);
+    } else if (n == 13 && f[1] == 0x0A) {
+      const char *t = f[5] == 0x08 ? ", Comfort II" : f[5] == 0x0D ? ", Compact II" : "";
+      snprintf(out, o, "FW %u.%u.%u%s", f[6], f[7], f[8], t);
+    } else if (n == 5 && f[1] == 0x02) {
+      snprintf(out, o, "send slot, no version");
+    }
+    return;
+  }
+  if (f[2] == 0x0D && n >= 6) {  // Compact
+    if (f[3] == 0x03 && n >= 9) {
+      const uint16_t a = u16(f + 4);
+      snprintf(out, o, "memory 0x%04X%s, %u bytes", a, compact_region(a), f[6]);
+    } else if (f[3] == 0x14) {
+      char sw[64];
+      compact_switches(sw, sizeof(sw), f[4]);
+      snprintf(out, o, "switches %s", sw);
+    }
+    return;
+  }
+  if (f[2] == 0x0B && n >= 5 && f[3] == 0x02)
+    snprintf(out, o, "Aqua block 02");
+  else if (f[2] == 0x11)
+    snprintf(out, o, "Aqua error log");
+}
+
+// 0B: command to the Aqua
+static void note_aqua(const uint8_t *f, size_t n, char *out, size_t o) {
+  const uint8_t id = f[2];
+  const uint8_t *p = f + 3;
+  const size_t pl = n - 4;  // payload after the id, without checksum
+  switch (id) {
+    case 0x02: snprintf(out, o, "read block 02"); return;
+    case 0x12:
+      if (pl == 1)
+        snprintf(out, o, "read error log %u", p[0]);
+      return;
+    case 0x09:
+      if (pl == 8 && is_marker(p, "UHR"))  // BCD: hh mm DD MM YY
+        snprintf(out, o, "set clock %02X.%02X.20%02X, %02X:%02X", p[5], p[6], p[7], p[3], p[4]);
+      return;
+    case 0x08:
+      if (pl == 4 && is_marker(p + 1, "CAL"))
+        snprintf(out, o, "set contrast %u", p[0]);
+      return;
+    case 0x11: snprintf(out, o, "write block 02"); return;
+    case 0x52: snprintf(out, o, "reset to bootloader"); return;
+    case 0x10:
+      if (pl == 10)  // BCD clock, then TWO, TW set, TP set (flow set on Compact II)
+        snprintf(out, o, "controller data %02X.%02X., %02X:%02X, TWO %.1f, TW set %.1f, TP/TV set %.1f",
+                 p[2], p[3], p[0], p[1], s16(p + 4) / 10.0f, s16(p + 6) / 10.0f, s16(p + 8) / 10.0f);
+      else
+        snprintf(out, o, "controller data, long form");
+      return;
+    case 0x13: snprintf(out, o, "controller query"); return;
+  }
+}
+
+// 0D: command to the Compact
+static void note_compact(const uint8_t *f, size_t n, char *out, size_t o) {
+  const uint8_t id = f[2];
+  const uint8_t *p = f + 3;
+  const size_t pl = n - 4;
+  switch (id) {
+    case 0x03:
+      if (pl == 3)
+        snprintf(out, o, "read memory 0x%04X%s, %u bytes", u16(p), compact_region(u16(p)), p[2]);
+      return;
+    case 0x11:
+      if (pl >= 6 && is_marker(p, "SET"))
+        snprintf(out, o, "write memory 0x%04X%s, %u bytes", u16(p + 3), compact_region(u16(p + 3)), p[5]);
+      return;
+    case 0x14: snprintf(out, o, "read switches"); return;
+    case 0x15:
+      if (pl == 5 && is_marker(p, "SET")) {
+        char sw[64];
+        compact_switches(sw, sizeof(sw), p[3]);
+        snprintf(out, o, "write switches %s", sw);
+      }
+      return;
+    case 0x09:
+      if (pl == 7 && is_marker(p, "UHR")) {
+        char t[32];
+        fmt_days_minutes(t, sizeof(t), u16(p + 5), u16(p + 3));
+        snprintf(out, o, "set clock %s", t);
+      }
+      return;
+  }
+}
+
+// 0C: command to the Comfort (layout mostly unknown)
+static void note_comfort(const uint8_t *f, size_t n, char *out, size_t o) {
+  // "UHR" + minutes since midnight + days since 2000 (as Compact)
+  if (n >= 11 && f[2] == 0x09 && is_marker(f + 3, "UHR")) {
+    char t[32];
+    fmt_days_minutes(t, sizeof(t), u16(f + 8), u16(f + 6));
+    snprintf(out, o, "set clock %s", t);
+  }
+}
+
+// 14: command to the Expresso II
+static void note_expresso(const uint8_t *f, size_t n, char *out, size_t o) {
+  const uint8_t *p = f + 3;
+  const size_t pl = n - 4;
+  if (f[2] == 0x02 && pl == 3) {
+    snprintf(out, o, "read parameters 0x%04X, %u bytes", u16(p), p[2]);
+  } else if (f[2] == 0x10 && pl >= 6) {
+    char t[32];
+    fmt_days_minutes(t, sizeof(t), u16(p + 2), u16(p));
+    snprintf(out, o, "controller data %s, TW set %.1f", t, s16(p + 4) / 10.0f);
+  } else if (f[2] == 0x13) {
+    snprintf(out, o, "controller query");
+  }
+}
+
+// 0A: service box command or acknowledgement
+static void note_box(const uint8_t *f, size_t n, char *out, size_t o) {
+  if (n != 4)  // on the bus only the short form "0A 01 <cmd> <chk>"
+    return;
+  const char *t = nullptr;
+  switch (f[2]) {
+    case 0x09: t = "connection test"; break;
+    case 0x14: t = "monitoring on"; break;
+    case 0x15: t = "monitoring off"; break;
+    case 0x16: t = "get version"; break;
+    case 0x1C: t = "bus read"; break;
+    case 0x1D: t = "bus write"; break;
+  }
+  if (t != nullptr)
+    snprintf(out, o, "%s", t);
+}
+
+void frame_note(const uint8_t *f, size_t n, char *out, size_t out_size) {
+  if (out_size == 0)
+    return;
+  out[0] = '\0';
+  if (f == nullptr || n < 4)
+    return;
+  if (f[0] == 0xFC || (f[0] >= 0x0F && f[0] <= 0x11))
+    return;  // status and display frames are decoded elsewhere
+  char buf[96];
+  buf[0] = '\0';
+  switch (f[0]) {
+    case 0xFD: note_fd(f, n, buf, sizeof(buf)); break;
+    case 0x0A: note_box(f, n, buf, sizeof(buf)); break;
+    case 0x0B: note_aqua(f, n, buf, sizeof(buf)); break;
+    case 0x0C: note_comfort(f, n, buf, sizeof(buf)); break;
+    case 0x0D: note_compact(f, n, buf, sizeof(buf)); break;
+    case 0x14: note_expresso(f, n, buf, sizeof(buf)); break;
+  }
+  if (buf[0] == '\0')
+    return;
+  snprintf(out, out_size, " (%s)", buf);
+}
+
+}  // namespace systa_reader
+}  // namespace esphome
