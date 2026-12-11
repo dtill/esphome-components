@@ -273,6 +273,9 @@ sensor:
   # - platform: systa_reader
   #   kind: compact_boiler_error  # meaning not confirmed (FF or 00 = no error)
   #   name: "Compact boiler error code"
+  # - platform: systa_reader
+  #   kind: compact_tzr             # °C, circulation return (input TZR)
+  #   name: "Compact TZR (circulation return)"
 
   # ---------- Expresso II (SystaExpresso II fresh water station) ----------
   - platform: systa_reader

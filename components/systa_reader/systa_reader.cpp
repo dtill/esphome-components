@@ -284,8 +284,10 @@ bool SystaReader::restart_filter_(const std::vector<uint8_t> &frame) {
 void SystaReader::flush_skipped_(const char *reason) {
   if (skipped_.empty())
     return;
-  ESP_LOGV(TAG, "SKIP HEX (%s, %u bytes): %s", reason,
-           (unsigned) skipped_.size(), to_hex_(skipped_).c_str());
+  // same column layout as the frame lines: "SKIP pre-sync 36   HEX: ..."
+  char label[20];
+  snprintf(label, sizeof(label), "SKIP %s %u", reason, (unsigned) skipped_.size());
+  ESP_LOGV(TAG, "%-18s HEX: %s", label, to_hex_(skipped_).c_str());
   skipped_.clear();
 }
 

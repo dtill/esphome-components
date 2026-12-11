@@ -295,6 +295,9 @@ sensor:
   # - platform: systa_reader
   #   kind: compact_boiler_error  # meaning not confirmed (FF or 00 = no error)
   #   name: "Compact boiler error code"
+  # - platform: systa_reader
+  #   kind: compact_tzr             # °C, circulation return (input TZR)
+  #   name: "Compact TZR (circulation return)"
 
   # ---------- Expresso II (SystaExpresso II fresh water station) ----------
   - platform: systa_reader
@@ -597,7 +600,7 @@ long-term use set `level: DEBUG` or lower.
 
 | Level | Output |
 |---|---|
-| `VERBOSE` | Raw frames (`Aqua Status        HEX:` (FC), `Aqua FW            HEX:` (FD 05 AA), `Aqua Reply` (FD), `Cmd to Aqua`, `Display Content` (text), `Display Glyphs` (custom LCD characters), `Display Setting`, …; device name by address, labels padded so the hex lines up). Short known frames end with their meaning in brackets, e.g. `Aqua FW            HEX: FD05AA0B020F0038 (FW 2.15.0)` or `Cmd to Aqua        HEX: 0B0909554852161111122684 (set clock 11.12.2026, 16:11)`. Also skipped bytes (`SKIP HEX`, `REJECT HEX`), sensor fault warnings |
+| `VERBOSE` | Raw frames (`Aqua Status        HEX:` (FC), `Aqua FW            HEX:` (FD 05 AA), `Aqua Reply` (FD), `Cmd to Aqua`, `Display Content` (text), `Display Glyphs` (custom LCD characters), `Display Setting`, …; device name by address, labels padded so the hex lines up). Short known frames end with their meaning in brackets, e.g. `Aqua FW            HEX: FD05AA0B020F0038 (FW 2.15.0)` or `Cmd to Aqua        HEX: 0B0909554852161111122684 (set clock 11.12.2026, 16:11)`. Also skipped bytes (`SKIP pre-sync 36   HEX: ...`) and rejected partial frames (`REJECT             HEX: ...`), aligned like the frames, and sensor fault warnings |
 | `INFO` | Decoded values per frame (Aqua, Aqua II, Comfort, Compact: every field by its protocol name, e.g. `AQUA block01: tsa=46.2 ...`, whenever a sensor of that frame is published, at least every 60 s), firmware version changes, display content changes (`Display 0F:` / `Display 11:`, two lines, once the text held 10 s) |
 | `ERROR` | `Checksum invalid (got .., expected ..)` if `log_invalid` is on |
 
@@ -713,7 +716,9 @@ in the example above: `compact_operating_mode` / `compact_operating_mode_text`
 (Auto1, Auto2, Auto3, Heat, Comfort, Reduced, Summer, Off, Party, External
 reduced, Screed drying, Holiday, Manual, Test, Chimney sweep, External manual),
 `compact_level` / `compact_level_text` (heating level the circuit runs on: Off,
-Normal, Comfort, Reduced), `compact_boiler_error` and `compact_display_text`.
+Normal, Comfort, Reduced), `compact_tzr` (circulation return temperature, input
+TZR),
+`compact_boiler_error` and `compact_display_text`.
 Old names stay valid:
 
 | Old kind | New kind |
