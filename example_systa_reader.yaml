@@ -74,8 +74,8 @@ sensor:
   #   name: "Aqua solar power"
   # Aqua diagnostics:
   # - platform: systa_reader
-  #   kind: aqua_ctr                # meaning not confirmed
-  #   name: "Aqua Ctr"
+  #   kind: aqua_ctr                # %, pump rate during frost protection
+  #   name: "Aqua frost protection pump rate"
   # - platform: systa_reader
   #   kind: aqua_diag_flags         # bit field
   #   name: "Aqua diagnostic flags"

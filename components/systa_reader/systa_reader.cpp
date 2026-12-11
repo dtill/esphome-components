@@ -252,16 +252,42 @@ void SystaReader::log_frame_hex_(const std::vector<uint8_t> &frame,
 #endif
 }
 
+void SystaReader::count_restart_(const char *how) {
+  ESP_LOGI(TAG, "Controller restart detected (%s)", how);
+  restarts_++;
+  if (restarts_sensor_ != nullptr)
+    restarts_sensor_->publish_state(restarts_);
+}
+
 bool SystaReader::restart_filter_(const std::vector<uint8_t> &frame) {
   const uint32_t now = millis();
+  // Aqua start: about 1 s after power-on it sends an empty error log entry
+  // "FD 57 11 12 47 FF x 84" without being asked (seen at all 8 starts, FW
+  // 2.1.5). A service box reading an empty log gets the same answer, so it
+  // only counts without a "0B 02 12 <n>" read in the second before. The
+  // first Aqua status frame after a start carries real values: nothing is
+  // skipped.
+  if (frame.size() == 5 && frame[0] == 0x0B && frame[1] == 0x02 && frame[2] == 0x12) {
+    errlog_read_ms_ = now;
+    errlog_read_seen_ = true;
+    return false;
+  }
+  if (frame.size() == 90 && frame[0] == 0xFD && frame[1] == 0x57 && frame[2] == 0x11 && frame[3] == 0x12 &&
+      frame[4] == 0x47) {
+    bool empty = true;
+    for (size_t i = 5; i + 1 < frame.size() && empty; i++)
+      empty = frame[i] == 0xFF;
+    if (empty && !(errlog_read_seen_ && now - errlog_read_ms_ < 1000))
+      count_restart_("Aqua, empty error log announce");
+    return false;
+  }
   if (frame.size() == 5 && (frame[0] >= 0x0F && frame[0] <= 0x11) && frame[1] == 0x02 && frame[2] == 0x05 &&
       frame[3] == 0xFF) {
     if (!restart_active_) {
-      ESP_LOGI(TAG, "Controller restart detected (display reset %02X 02 05 FF)", frame[0]);
+      char how[32];
+      snprintf(how, sizeof(how), "display reset %02X 02 05 FF", frame[0]);
+      count_restart_(how);
       restart_seen_.clear();
-      restarts_++;
-      if (restarts_sensor_ != nullptr)
-        restarts_sensor_->publish_state(restarts_);
     }
     restart_active_ = true;
     restart_ms_ = now;

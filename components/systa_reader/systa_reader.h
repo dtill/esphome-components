@@ -96,6 +96,7 @@ private:
   // frame per source after it carries start-up values (TI = setpoint, setpoints
   // 0) and is not decoded. Returns true if the frame is to be skipped.
   bool restart_filter_(const std::vector<uint8_t> &frame);
+  void count_restart_(const char *how);
 
   // Emit a labeled ESP_LOGV line ("FC HEX:", "Cmd HEX:", "Display HEX:", …)
   // for any frame >= 4 bytes. Used both for live bus traffic and for
@@ -119,6 +120,8 @@ private:
   std::vector<uint8_t> restart_seen_;  // sources whose first frame was skipped
   sensor::Sensor *restarts_sensor_{nullptr};
   uint32_t restarts_{0};
+  uint32_t errlog_read_ms_{0};      // last "0B 02 12 <n>" (error log read by a client)
+  bool errlog_read_seen_{false};
   static std::vector<uint8_t> hex_to_bytes_(const std::string &hex);
   void inject_test_frames_();
 

@@ -3,7 +3,7 @@
 # kind -> field or group, platform, status and ESPHome defaults
 KINDS = {
     'aqua_cascade': {'platform': 'sensor', 'field': 'AQUA_CASCADE', 'status': 'confirmed', 'label': 'Cascade', 'doc': 'Collector cascade, 0 = no, 1 = yes', 'defaults': {'accuracy_decimals': 0, 'state_class': 'measurement'}, 'field_num': 36},
-    'aqua_ctr': {'platform': 'sensor', 'field': 'AQUA_CTR', 'status': 'confirmed', 'label': 'Ctr', 'doc': 'Ctr (always 0 on FW 1.20)', 'defaults': {'accuracy_decimals': 1, 'state_class': 'measurement'}, 'field_num': 9},
+    'aqua_ctr': {'platform': 'sensor', 'field': 'AQUA_CTR', 'status': 'confirmed', 'label': 'Ctr', 'doc': 'Pump rate during frost protection ("Ctr" in the service software, manual TH-1778 section 10.3; always 0 on FW 1.20)', 'defaults': {'unit_of_measurement': '%', 'accuracy_decimals': 1, 'state_class': 'measurement'}, 'field_num': 9},
     'aqua_dhw_setpoint': {'platform': 'sensor', 'field': 'AQUA_DHW_SETPOINT', 'status': 'confirmed', 'label': 'DHW set', 'doc': 'Hot water setpoint', 'defaults': {'unit_of_measurement': '°C', 'accuracy_decimals': 1, 'device_class': 'temperature', 'state_class': 'measurement'}, 'field_num': 25},
     'aqua_diag_corr': {'platform': 'sensor', 'field': 'AQUA_DIAG_CORR', 'status': 'confirmed', 'label': 'DiagCorr', 'doc': 'Diagnostic correction (bit field)', 'defaults': {'accuracy_decimals': 0, 'state_class': 'measurement'}, 'field_num': 17},
     'aqua_diag_flags': {'platform': 'sensor', 'field': 'AQUA_DIAG_FLAGS', 'status': 'confirmed', 'label': 'DiagFlags', 'doc': 'Diagnostic flags (bit field)', 'defaults': {'accuracy_decimals': 0, 'state_class': 'measurement'}, 'field_num': 18},

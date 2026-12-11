@@ -96,8 +96,8 @@ sensor:
   #   name: "Aqua solar power"
   # Aqua diagnostics:
   # - platform: systa_reader
-  #   kind: aqua_ctr                # meaning not confirmed
-  #   name: "Aqua Ctr"
+  #   kind: aqua_ctr                # %, pump rate during frost protection
+  #   name: "Aqua frost protection pump rate"
   # - platform: systa_reader
   #   kind: aqua_diag_flags         # bit field
   #   name: "Aqua diagnostic flags"
@@ -616,6 +616,10 @@ by the display reset `0F 02 05 FF` / `11 02 05 FF` the controller sends for
 about 5 s after power-on (seen on the Compact II), logs `Controller restart
 detected` at INFO and does not decode the first status frame per device in
 the following 30 s.
+
+An Aqua is recognized by the empty error log entry (`FD 57 11 12 47 FF ...`)
+it sends without being asked about 1 s after power-on; its first status frame
+already carries real values, so nothing is skipped.
 
 The optional sensor `kind: restarts_detected` counts these restarts. The value
 is not sent by the heating, the reader counts it itself: it starts at 0 when
