@@ -120,6 +120,9 @@ sensor:
   # - platform: systa_reader
   #   kind: aqua_energy_total       # kWh
   #   name: "Aqua energy total"
+  # - platform: systa_reader
+  #   kind: aqua_error_count        # number of errors stored in the error log
+  #   name: "Aqua error count"
 
   # ---------- Aqua II (SystaSolar Aqua II) ----------
   - platform: systa_reader

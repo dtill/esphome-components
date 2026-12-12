@@ -49,6 +49,7 @@ enum FieldId : uint8_t {
   AQUA_FROST_PROTECTION,
   AQUA_GRAVITY_COUNTER,
   AQUA_FROST_RUNTIME,
+  AQUA_ERROR_COUNT,
   AQUA_LANGUAGE,
   AQUA_II_TSA,
   AQUA_II_TWO,
@@ -591,6 +592,7 @@ static const char L_AQUA_CASCADE[] PROGMEM = "cascade";
 static const char L_AQUA_FROST_PROTECTION[] PROGMEM = "frost_protection";
 static const char L_AQUA_GRAVITY_COUNTER[] PROGMEM = "gravity_counter";
 static const char L_AQUA_FROST_RUNTIME[] PROGMEM = "frost_runtime";
+static const char L_AQUA_ERROR_COUNT[] PROGMEM = "error_count";
 static const char L_AQUA_LANGUAGE[] PROGMEM = "language";
 static const Field AQUA_BLOCK02[] PROGMEM = {
     // id, offset, min_total, type, flags, enum, scale, label
@@ -615,6 +617,7 @@ static const Field AQUA_BLOCK02[] PROGMEM = {
     {AQUA_FROST_PROTECTION, 39, 53, U8, 0, NO_ENUM, 1.0f, L_AQUA_FROST_PROTECTION},
     {AQUA_GRAVITY_COUNTER, 43, 53, U8, 0, NO_ENUM, 1.0f, L_AQUA_GRAVITY_COUNTER},
     {AQUA_FROST_RUNTIME, 44, 53, U32, 0, NO_ENUM, 1.38888889e-05f, L_AQUA_FROST_RUNTIME},
+    {AQUA_ERROR_COUNT, 48, 53, U16, 0, NO_ENUM, 1.0f, L_AQUA_ERROR_COUNT},
     {AQUA_LANGUAGE, 50, 53, U8, F_ENUM, ENUM_AQUA_LANGUAGE, 1.0f, L_AQUA_LANGUAGE},
 };
 
@@ -846,7 +849,7 @@ static const Field EXPRESSO_II_STATUS[] PROGMEM = {
 
 static const FrameDef FRAMES[] PROGMEM = {
     {0xFC, 0x0B, 0x01, 19, AQUA_BLOCK01, AQUA_BLOCK01_TITLE},
-    {0xFD, 0x0B, 0x02, 22, AQUA_BLOCK02, AQUA_BLOCK02_TITLE},
+    {0xFD, 0x0B, 0x02, 23, AQUA_BLOCK02, AQUA_BLOCK02_TITLE},
     {0xFC, 0x24, 0x01, 19, AQUA_II_BLOCK01, AQUA_II_BLOCK01_TITLE},
     {0xFC, 0x0C, 0x01, 17, COMFORT_BLOCK01, COMFORT_BLOCK01_TITLE},
     {0xFC, 0x0C, 0x02, 18, COMFORT_BLOCK02, COMFORT_BLOCK02_TITLE},
