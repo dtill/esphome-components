@@ -1,0 +1,530 @@
+# for updates and code examples + more systa devices supported please check
+# https://github.com/dtill/esphome-components/tree/main/components/systa_reader
+
+external_components:
+  - source:
+      type: git
+      url: https://github.com/dtill/esphome-components
+    components: [systa_reader]
+    refresh: 0s
+
+# Enable/Disable logging
+logger:
+  level: VERBOSE
+  baud_rate: 0  # disable logging over UART
+  logs:
+    # quiet the API chatter — protobuf dumps drown the bus frames otherwise
+    api: DEBUG
+    api.service: DEBUG
+    api.connection: DEBUG
+
+uart:
+  id: uart_bus
+  rx_pin: GPIO13
+  rx_buffer_size: 1024
+  baud_rate: 9600
+  data_bits: 8
+  parity: NONE
+  stop_bits: 1
+
+systa_reader:                             # can be multiple systa_reader but only one per uart.
+  - id: systa_bus_01
+    uart_id: uart_bus
+    log_invalid: true                     # logs invalid frames for debugging purpose
+    sensor_fault_as_nan: false  # true: publish missing/broken temp sensors as NaN
+
+sensor:
+  # ---------- Aqua (SystaSolar Aqua) ----------
+  - platform: systa_reader
+    kind: aqua_tsa                # °C
+    name: "Aqua TSA (collector)"
+  - platform: systa_reader
+    kind: aqua_tse                # °C
+    name: "Aqua TSE (collector inlet)"
+  - platform: systa_reader
+    kind: aqua_twu                # °C
+    name: "Aqua TWU (tank bottom)"
+  - platform: systa_reader
+    kind: aqua_twu2               # °C
+    name: "Aqua TWU2 (tank 2 bottom)"
+  - platform: systa_reader
+    kind: aqua_pump               # %
+    name: "Aqua pump PSO"
+  - platform: systa_reader
+    kind: aqua_error_code         # number, text: aqua_error_code_text
+    name: "Aqua error code"
+  - platform: systa_reader
+    kind: aqua_yield_total        # kWh
+    name: "Aqua yield total"
+  # Aqua optional:
+  # - platform: systa_reader
+  #   kind: aqua_valve              # 0/1
+  #   name: "Aqua diverter valve ULV"
+  # - platform: systa_reader
+  #   kind: aqua_solar_state        # number, text: aqua_solar_state_text
+  #   name: "Aqua solar state"
+  # - platform: systa_reader
+  #   kind: aqua_frost_state        # number, text: aqua_frost_state_text
+  #   name: "Aqua frost protection state"
+  # - platform: systa_reader
+  #   kind: aqua_yield_day          # kWh, not confirmed
+  #   name: "Aqua yield day"
+  # - platform: systa_reader
+  #   kind: aqua_power              # scale not confirmed
+  #   name: "Aqua solar power"
+  # Aqua diagnostics:
+  # - platform: systa_reader
+  #   kind: aqua_ctr                # %, pump rate during frost protection
+  #   name: "Aqua frost protection pump rate"
+  # - platform: systa_reader
+  #   kind: aqua_diag_flags         # bit field
+  #   name: "Aqua diagnostic flags"
+  # - platform: systa_reader
+  #   kind: aqua_diag_corr          # bit field
+  #   name: "Aqua diagnostic correction"
+  # Aqua settings and counters (only sent when the service software reads them):
+  # - platform: systa_reader
+  #   kind: aqua_dhw_setpoint       # °C
+  #   name: "Aqua hot water setpoint"
+  # - platform: systa_reader
+  #   kind: aqua_tank_max           # °C
+  #   name: "Aqua tank maximum"
+  # - platform: systa_reader
+  #   kind: aqua_flow_rate          # L/min
+  #   name: "Aqua flow rate setpoint"
+  # - platform: systa_reader
+  #   kind: aqua_pump_runtime       # h
+  #   name: "Aqua pump runtime"
+  # - platform: systa_reader
+  #   kind: aqua_energy_total       # kWh
+  #   name: "Aqua energy total"
+  # - platform: systa_reader
+  #   kind: aqua_error_count        # number of errors stored in the error log
+  #   name: "Aqua error count"
+
+  # ---------- Aqua II (SystaSolar Aqua II) ----------
+  - platform: systa_reader
+    kind: aqua_ii_tsa             # °C
+    name: "Aqua II TSA (collector)"
+  - platform: systa_reader
+    kind: aqua_ii_two             # °C
+    name: "Aqua II TWO (tank top)"
+  - platform: systa_reader
+    kind: aqua_ii_tsv             # °C
+    name: "Aqua II TSV (collector flow)"
+  - platform: systa_reader
+    kind: aqua_ii_tse             # °C
+    name: "Aqua II TSE (collector return)"
+  - platform: systa_reader
+    kind: aqua_ii_tam             # °C
+    name: "Aqua II TAM (outside)"
+  - platform: systa_reader
+    kind: aqua_ii_flow            # L/min
+    name: "Aqua II flow rate"
+  - platform: systa_reader
+    kind: aqua_ii_pump            # %
+    name: "Aqua II pump"
+  - platform: systa_reader
+    kind: aqua_ii_state           # number, text: aqua_ii_state_text
+    name: "Aqua II state code"
+  - platform: systa_reader
+    kind: aqua_ii_yield_total     # kWh
+    name: "Aqua II yield total"
+  # Aqua II optional (meaning not confirmed):
+  # - platform: systa_reader
+  #   kind: aqua_ii_tsa1            # °C
+  #   name: "Aqua II TSA1 (collector 1)"
+  # - platform: systa_reader
+  #   kind: aqua_ii_tsa2            # °C
+  #   name: "Aqua II TSA2 (collector 2)"
+  # - platform: systa_reader
+  #   kind: aqua_ii_tam2            # °C
+  #   name: "Aqua II TAM2 (outside 2)"
+  # - platform: systa_reader
+  #   kind: aqua_ii_yield_day       # kWh
+  #   name: "Aqua II yield day"
+  # - platform: systa_reader
+  #   kind: aqua_ii_power           # scale not confirmed
+  #   name: "Aqua II collector power"
+  # Aqua II error code: only in the Aqua-compatible frame the Aqua II also
+  # sends (FC 1F 0B 01); always 0 in all logs so far, so not confirmed. Its
+  # other fields are duplicates or empty on an Aqua II, and the Aqua state
+  # texts do not match the Aqua II states.
+  # - platform: systa_reader
+  #   kind: aqua_error_code         # number, text: aqua_error_code_text
+  #   name: "Aqua II error code"
+
+  # ---------- Comfort (SystaComfort, SystaComfort II; boiler values incl. Pelletti, Modula) ----------
+  - platform: systa_reader
+    kind: comfort_ta              # °C
+    name: "Comfort TA (outside)"
+  - platform: systa_reader
+    kind: comfort_two             # °C
+    name: "Comfort TWO (hot water)"
+  - platform: systa_reader
+    kind: comfort_fatv            # °C
+    name: "Comfort boiler flow"
+  - platform: systa_reader
+    kind: comfort_fatr            # °C
+    name: "Comfort boiler return"
+  - platform: systa_reader
+    kind: comfort_ti              # °C
+    name: "Comfort TI (room HC1)"
+  - platform: systa_reader
+    kind: comfort_tv              # °C
+    name: "Comfort TV (flow HC1)"
+  - platform: systa_reader
+    kind: comfort_tr              # °C
+    name: "Comfort TR (return HC1)"
+  - platform: systa_reader
+    kind: comfort_tpo             # °C
+    name: "Comfort TPO (buffer top)"
+  - platform: systa_reader
+    kind: comfort_tpu             # °C
+    name: "Comfort TPU (buffer bottom)"
+  - platform: systa_reader
+    kind: comfort_tzr             # °C
+    name: "Comfort TZR (circulation)"
+  - platform: systa_reader
+    kind: comfort_ti_set          # °C
+    name: "Comfort room setpoint HC1"
+  - platform: systa_reader
+    kind: comfort_tv_set          # °C
+    name: "Comfort flow setpoint HC1"
+  - platform: systa_reader
+    kind: comfort_tw_set          # °C
+    name: "Comfort hot water setpoint"
+  - platform: systa_reader
+    kind: comfort_pump_phk1       # %
+    name: "Comfort pump HC1"
+  - platform: systa_reader
+    kind: comfort_pump_pk         # %
+    name: "Comfort boiler pump"
+  - platform: systa_reader
+    kind: comfort_boiler_hours    # h
+    name: "Comfort boiler hours"
+  - platform: systa_reader
+    kind: comfort_boiler_starts
+    name: "Comfort boiler starts"
+  # Comfort optional (heating circuit 2, buffer setpoint, codes):
+  # - platform: systa_reader
+  #   kind: comfort_ti2           # °C
+  #   name: "Comfort TI2 (room HC2)"
+  # - platform: systa_reader
+  #   kind: comfort_tv2           # °C
+  #   name: "Comfort TV2 (flow HC2)"
+  # - platform: systa_reader
+  #   kind: comfort_tr2           # °C
+  #   name: "Comfort TR2 (return HC2)"
+  # - platform: systa_reader
+  #   kind: comfort_ti2_set       # °C
+  #   name: "Comfort room setpoint HC2"
+  # - platform: systa_reader
+  #   kind: comfort_tv2_set       # °C
+  #   name: "Comfort flow setpoint HC2"
+  # - platform: systa_reader
+  #   kind: comfort_tp_set        # °C
+  #   name: "Comfort buffer setpoint"
+  # - platform: systa_reader
+  #   kind: comfort_pump_phk2     # %
+  #   name: "Comfort pump HC2"
+  # - platform: systa_reader
+  #   kind: comfort_mode_hc1      # number, text: comfort_mode_hc1_text
+  #   name: "Comfort mode HC1 code"
+  # - platform: systa_reader
+  #   kind: comfort_level_hc1     # number, text: comfort_level_hc1_text
+  #   name: "Comfort level HC1 code"
+  # - platform: systa_reader
+  #   kind: comfort_boiler_error  # number, text: comfort_boiler_error_text
+  #   name: "Comfort boiler error code"
+  # - platform: systa_reader
+  #   kind: comfort_sensor_error
+  #   name: "Comfort sensor error code"
+  # - platform: systa_reader
+  #   kind: comfort_outputs       # bit field, bits as binary_sensor
+  #   name: "Comfort outputs"
+
+  # ---------- Compact (SystaCompact, SystaCompact II) ----------
+  - platform: systa_reader
+    kind: compact_ta              # °C
+    name: "Compact TA (outside)"
+  - platform: systa_reader
+    kind: compact_two             # °C
+    name: "Compact TWO (hot water)"
+  - platform: systa_reader
+    kind: compact_fatv            # °C
+    name: "Compact boiler flow"
+  - platform: systa_reader
+    kind: compact_fatr            # °C
+    name: "Compact boiler return"
+  - platform: systa_reader
+    kind: compact_ti              # °C
+    name: "Compact TI (room)"
+  - platform: systa_reader
+    kind: compact_ti_set          # °C
+    name: "Compact room setpoint"
+  - platform: systa_reader
+    kind: compact_tv_set          # °C
+    name: "Compact flow setpoint"
+  - platform: systa_reader
+    kind: compact_two_set         # °C
+    name: "Compact hot water setpoint"
+  # Compact optional:
+  # - platform: systa_reader
+  #   kind: compact_operating_mode  # number, text: compact_operating_mode_text
+  #   name: "Compact mode code"
+  # - platform: systa_reader
+  #   kind: compact_boiler_error  # meaning not confirmed (FF or 00 = no error)
+  #   name: "Compact boiler error code"
+  # - platform: systa_reader
+  #   kind: compact_tzr             # °C, circulation return (input TZR)
+  #   name: "Compact TZR (circulation return)"
+
+  # ---------- Expresso II (SystaExpresso II fresh water station) ----------
+  - platform: systa_reader
+    kind: expresso_ii_tww         # °C
+    name: "Expresso II hot water"
+  - platform: systa_reader
+    kind: expresso_ii_tkw         # °C
+    name: "Expresso II cold water"
+  - platform: systa_reader
+    kind: expresso_ii_tkw_avg     # °C, averaged cold water (old name expresso_ii_ta)
+    name: "Expresso II cold water average"
+  - platform: systa_reader
+    kind: expresso_ii_tsp         # °C
+    name: "Expresso II tank"
+  - platform: systa_reader
+    kind: expresso_ii_vkw         # l/min
+    name: "Expresso II draw flow"
+  - platform: systa_reader
+    kind: expresso_ii_vsp         # l/min
+    name: "Expresso II tank side flow"
+  - platform: systa_reader
+    kind: expresso_ii_draw_flow_max  # l/min
+    name: "Expresso II max draw flow"
+  - platform: systa_reader
+    kind: expresso_ii_dhw_setpoint   # °C
+    name: "Expresso II hot water setpoint"
+  - platform: systa_reader
+    kind: expresso_ii_tank_setpoint  # °C
+    name: "Expresso II tank setpoint"
+  - platform: systa_reader
+    kind: expresso_ii_flow_hw1    # l/min
+    name: "Expresso II heating water flow 1"
+  - platform: systa_reader
+    kind: expresso_ii_flow_hw2    # l/min
+    name: "Expresso II heating water flow 2"
+  - platform: systa_reader
+    kind: expresso_ii_boiler_pump # %
+    name: "Expresso II boiler pump"
+  - platform: systa_reader
+    kind: expresso_ii_tank_pump_act  # percent = act x 100 / ref
+    name: "Expresso II tank pump"
+  - platform: systa_reader
+    kind: expresso_ii_tank_pump_ref
+    name: "Expresso II tank pump reference"
+  - platform: systa_reader
+    kind: expresso_ii_circulation_pump  # 0 = off
+    name: "Expresso II circulation pump"
+  - platform: systa_reader
+    kind: expresso_ii_error_code
+    name: "Expresso II error code"
+  # Expresso II optional, meaning unknown (no unit):
+  # - platform: systa_reader
+  #   kind: expresso_ii_raw_28
+  #   name: "Expresso II raw 28"
+  # - platform: systa_reader
+  #   kind: expresso_ii_raw_30
+  #   name: "Expresso II raw 30"
+  # - platform: systa_reader
+  #   kind: expresso_ii_raw_32      # signed
+  #   name: "Expresso II raw 32"
+  # - platform: systa_reader
+  #   kind: expresso_ii_raw_35      # single byte
+  #   name: "Expresso II raw 35"
+  # - platform: systa_reader
+  #   kind: expresso_ii_raw_36      # single byte
+  #   name: "Expresso II raw 36"
+  # - platform: systa_reader
+  #   kind: expresso_ii_raw_37      # single byte
+  #   name: "Expresso II raw 37"
+  # - platform: systa_reader
+  #   kind: expresso_ii_raw_38
+  #   name: "Expresso II raw 38"
+  # - platform: systa_reader
+  #   kind: expresso_ii_raw_42
+  #   name: "Expresso II raw 42"
+  # - platform: systa_reader
+  #   kind: expresso_ii_raw_44
+  #   name: "Expresso II raw 44"
+  # - platform: systa_reader
+  #   kind: expresso_ii_raw_46
+  #   name: "Expresso II raw 46"
+
+  # ---------- Reader (counted by the ESP, not sent by the heating) ----------
+  # - platform: systa_reader
+  #   kind: restarts_detected       # controller restarts seen on the bus since the ESP started
+  #   name: "Systa restarts detected"
+
+text_sensor:
+  # ---------- Aqua ----------
+  - platform: systa_reader
+    mode: field
+    kind: aqua_error_code_text
+    name: "Aqua error"
+  - platform: systa_reader
+    mode: field
+    kind: aqua_timestamp          # DD.MM hh:mm
+    name: "Aqua clock"
+  - platform: systa_reader
+    mode: field
+    kind: aqua_display_text       # both display lines, at most one update per 5 min
+    name: "Aqua display"
+  - platform: systa_reader
+    mode: field
+    kind: aqua_fw_version
+    name: "Aqua firmware"
+    entity_category: diagnostic
+  # Aqua optional:
+  # - platform: systa_reader
+  #   mode: field
+  #   kind: aqua_solar_state_text
+  #   name: "Aqua solar state"
+  # - platform: systa_reader
+  #   mode: field
+  #   kind: aqua_frost_state_text
+  #   name: "Aqua frost protection state"
+
+  # ---------- Aqua II ----------
+  - platform: systa_reader
+    mode: field
+    kind: aqua_ii_state_text
+    name: "Aqua II state"
+  - platform: systa_reader
+    mode: field
+    kind: aqua_ii_timestamp       # DD.MM.YY hh:mm
+    name: "Aqua II clock"
+  - platform: systa_reader
+    mode: field
+    kind: aqua_ii_fw_version
+    name: "Aqua II firmware"
+    entity_category: diagnostic
+  # Aqua II optional (see aqua_error_code above):
+  # - platform: systa_reader
+  #   mode: field
+  #   kind: aqua_error_code_text
+  #   name: "Aqua II error"
+
+  # ---------- Comfort ----------
+  - platform: systa_reader
+    mode: field
+    kind: comfort_timestamp     # DD.MM hh:mm
+    name: "Comfort clock"
+  - platform: systa_reader
+    mode: field
+    kind: comfort_display_text  # channel 0F or 11, at most one update per 5 min
+    name: "Comfort display"
+  - platform: systa_reader
+    mode: field
+    kind: comfort_boiler_error_text
+    name: "Comfort boiler error"
+  - platform: systa_reader
+    mode: field
+    kind: comfort_mode_hc1_text
+    name: "Comfort mode HC1"
+  - platform: systa_reader
+    mode: field
+    kind: comfort_fw_version
+    name: "Comfort firmware"
+    entity_category: diagnostic
+  # Comfort optional:
+  # - platform: systa_reader
+  #   mode: field
+  #   kind: comfort_level_hc1_text
+  #   name: "Comfort level HC1"
+  # - platform: systa_reader
+  #   mode: field
+  #   kind: comfort_mode_hc2_text
+  #   name: "Comfort mode HC2"
+  # - platform: systa_reader
+  #   mode: field
+  #   kind: comfort_level_hc2_text
+  #   name: "Comfort level HC2"
+
+  # ---------- Compact ----------
+  - platform: systa_reader
+    mode: field
+    kind: compact_timestamp     # DD.MM hh:mm
+    name: "Compact clock"
+  - platform: systa_reader
+    mode: field
+    kind: compact_operating_mode_text
+    name: "Compact mode"
+  - platform: systa_reader
+    mode: field
+    kind: compact_fw_version
+    name: "Compact firmware"
+    entity_category: diagnostic
+  # Compact optional:
+  # - platform: systa_reader
+  #   mode: field
+  #   kind: compact_display_text  # channel 0F, needs an operating unit, at most one update per 5 min
+  #   name: "Compact display"
+  # ---------- Expresso II ----------
+  - platform: systa_reader
+    mode: field
+    kind: expresso_ii_timestamp   # DD.MM hh:mm
+    name: "Expresso II clock"
+  - platform: systa_reader
+    mode: field
+    kind: expresso_ii_fw_version
+    name: "Expresso II firmware"
+    entity_category: diagnostic
+
+binary_sensor:
+  # ---------- Comfort outputs (bits of comfort_outputs) ----------
+  - platform: systa_reader
+    kind: comfort_outputs_phk
+    name: "Comfort pump HC1 on"
+  - platform: systa_reader
+    kind: comfort_outputs_pk
+    name: "Comfort boiler pump on"
+  - platform: systa_reader
+    kind: comfort_outputs_b1
+    name: "Comfort burner contact B1"
+  # Comfort optional:
+  # - platform: systa_reader
+  #   kind: comfort_outputs_phk2
+  #   name: "Comfort pump HC2 on"
+  # - platform: systa_reader
+  #   kind: comfort_outputs_m1_open
+  #   name: "Comfort mixer 1 opening"
+  # - platform: systa_reader
+  #   kind: comfort_outputs_m1_close
+  #   name: "Comfort mixer 1 closing"
+  # - platform: systa_reader
+  #   kind: comfort_outputs_m2_open
+  #   name: "Comfort mixer 2 opening"
+  # - platform: systa_reader
+  #   kind: comfort_outputs_m2_close
+  #   name: "Comfort mixer 2 closing"
+  # - platform: systa_reader
+  #   kind: comfort_outputs_ulv
+  #   name: "Comfort diverter valve ULV"
+  # - platform: systa_reader
+  #   kind: comfort_outputs_pzi
+  #   name: "Comfort circulation pump PZI"
+  # - platform: systa_reader
+  #   kind: comfort_outputs_button
+  #   name: "Comfort button"
+  # - platform: systa_reader
+  #   kind: comfort_outputs_lon
+  #   name: "Comfort boiler via LON"
+  # - platform: systa_reader
+  #   kind: comfort_outputs_ot
+  #   name: "Comfort boiler via OpenTherm"
+
+button:
+  - platform: restart
+    id: urgrow_firmware_restart
+    name:  "Restart"

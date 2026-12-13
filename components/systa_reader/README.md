@@ -18,7 +18,9 @@ Tested Paradigma Systa-hardware:
  - SystaComfort II
  - Bedienteil Display
 
-[Example YAML](../../example_systa_reader.yaml) configuration:
+Example YAML in English: [example_systa_reader_EN.yaml](../../example_systa_reader_EN.yaml) (shown below).
+German version with German entity names and `language: de`: [example_systa_reader_DE.yaml](../../example_systa_reader_DE.yaml).
+
 ```yaml
 # for updates and code examples + more systa devices supported please check
 # https://github.com/dtill/esphome-components/tree/main/components/systa_reader
@@ -549,7 +551,7 @@ binary_sensor:
 button:
   - platform: restart
     id: urgrow_firmware_restart
-    name:  "Neustarten"
+    name:  "Restart"
 ```
 
 ## Configuration
