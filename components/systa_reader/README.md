@@ -672,7 +672,8 @@ frames of that device (`palletti_ii`, `espresso` and `modula` = `comfort`).
 
 Display text sensors are limited to one update every 5 minutes. A newer text is
 published once that interval has passed. Display text is converted from
-ISO-8859-1, so umlauts and `°` show correctly. The blinking colon of the Comfort
+ISO-8859-1, so umlauts and `°` show correctly; the menu arrow at the end of
+entries with a submenu (byte `A7`) is shown as `⇊`. The blinking colon of the Comfort
 clock (`23:05` / `23 05`) is shown as `:` and does not count as a change. Each
 change of the display content is also logged at `INFO` as two lines, like on the
 display:

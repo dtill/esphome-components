@@ -272,7 +272,9 @@ void TableDecoder::on_version(uint8_t address, uint8_t major, uint8_t minor, uin
 }
 
 // Display text is ISO-8859-1; converted to UTF-8, control characters
-// (custom LCD glyphs) become '.'. The sensor gets both lines as one string
+// (custom LCD glyphs) become '.'. 0xA7 (Latin-1 section sign) is the menu
+// arrow at the end of entries with a submenu and becomes U+21CA (double arrow
+// down, like the Enter key). The sensor gets both lines as one string
 // (as before); a change is logged at INFO as two lines like on the display.
 // The Comfort blinks the colon of its clock ("23:05" / "23 05"); line 1 is
 // normalized to the colon so the blinking is not a change.
@@ -281,6 +283,8 @@ static void latin1_to_utf8(const uint8_t *data, size_t len, std::string &out) {
     const uint8_t c = data[i];
     if (c >= 0x20 && c < 0x7F) {
       out += char(c);
+    } else if (c == 0xA7) {
+      out += "\xE2\x87\x8A";
     } else if (c >= 0xA0) {
       out += char(0xC0 | (c >> 6));
       out += char(0x80 | (c & 0x3F));
