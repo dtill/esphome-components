@@ -1,7 +1,11 @@
 #pragma once
+#include "esphome/core/defines.h"
 #include "esphome/components/binary_sensor/binary_sensor.h"
 #include "esphome/components/sensor/sensor.h"
 #include "esphome/components/text_sensor/text_sensor.h"
+#ifdef USE_EVENT
+#include "esphome/components/event/event.h"
+#endif
 #include "esphome/components/uart/uart.h"
 #include "esphome/core/component.h"
 #include "decoder.h"
@@ -50,6 +54,11 @@ public:
   void add_group_text_sensor(uint8_t group, text_sensor::TextSensor *s) { table_.add_group_sensor(group, s); }
   void add_version_text_sensor(uint8_t address, text_sensor::TextSensor *s) { table_.add_version_sensor(address, s); }
   void add_display_text_sensor(uint8_t channel, text_sensor::TextSensor *s) { table_.add_display_sensor(channel, s); }
+  void add_room_temp_sensor(uint8_t channel, sensor::Sensor *s) { table_.add_room_temp_sensor(channel, s); }
+#ifdef USE_EVENT
+  // key presses on the operating unit of that display channel
+  void add_key_event(uint8_t channel, event::Event *e) { key_events_.push_back({channel, e}); }
+#endif
 
   // lifecycle
   void setup() override;
@@ -91,12 +100,16 @@ private:
   // (tx_buffer_size 512 incl. prefix), longer lines get truncated.
   static constexpr size_t kSkippedFlushCap = 128;
   void flush_skipped_(const char *reason);
-  // Controller restart: "0F/10/11 02 05 FF" is sent for ~5 s after power-on
-  // (seen on Compact II 1.10.1, never in normal operation). The first status
-  // frame per source after it carries start-up values (TI = setpoint, setpoints
-  // 0) and is not decoded. Returns true if the frame is to be skipped.
+  // Controller restart: the bus is silent while the controller is off (the
+  // Aqua does not send without its controller either), so traffic after at
+  // least kBusSilenceMs without a byte counts as a restart. "0F/10/11 02 05 FF"
+  // is not a restart marker: it switches the backlight of the operating unit
+  // on and repeats every few seconds while a fault flashes. The first status
+  // frame per source after a restart carries start-up values (TI = setpoint,
+  // setpoints 0) and is not decoded. Returns true if the frame is to be skipped.
   bool restart_filter_(const std::vector<uint8_t> &frame);
   void count_restart_(const char *how);
+  void check_bus_silence_();
 
   // Emit a labeled ESP_LOGV line ("FC HEX:", "Cmd HEX:", "Display HEX:", …)
   // for any frame >= 4 bytes. Used both for live bus traffic and for
@@ -120,6 +133,9 @@ private:
   std::vector<uint8_t> restart_seen_;  // sources whose first frame was skipped
   sensor::Sensor *restarts_sensor_{nullptr};
   uint32_t restarts_{0};
+  static constexpr uint32_t kBusSilenceMs = 5000;  // normal traffic never pauses this long
+  uint32_t last_rx_ms_{0};          // last loop() that saw UART data (0 = none since boot)
+  uint32_t last_loop_ms_{0};        // guards against a stalled loop looking like silence
   uint32_t errlog_read_ms_{0};      // last "0B 02 12 <n>" (error log read by a client)
   bool errlog_read_seen_{false};
   static std::vector<uint8_t> hex_to_bytes_(const std::string &hex);
@@ -131,6 +147,19 @@ private:
                                  const std::string &hex);
   // kleiner Router für 0F-Frames (ruft nur das gewählte Gerät auf)
   void route_version_frame_(const std::vector<uint8_t> &frame);
+  std::vector<uint8_t> display_last_[3];  // last plausible text, channel 0F / 10 / 11
+  int16_t room_last_[3]{0, 0, 0};          // last room temperature per channel
+  bool room_seen_[3]{false, false, false};
+  uint8_t keys_last_[3]{0, 0, 0};          // last key bits per channel
+#ifdef USE_EVENT
+  struct KeyEvent {
+    uint8_t channel;
+    event::Event *event;
+  };
+  std::vector<KeyEvent> key_events_;
+#endif
+  // "<ch> 04 01 <keys> <room s2>": answer of the operating unit on that channel
+  void route_display_aux_(const std::vector<uint8_t> &frame);
   void route_display_frame_to_device_(const std::vector<uint8_t> &frame,
                                       const std::vector<uint8_t> &payload,
                                       const std::string &hex);

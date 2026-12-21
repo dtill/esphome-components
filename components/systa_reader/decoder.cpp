@@ -290,6 +290,21 @@ static void latin1_to_utf8(const uint8_t *data, size_t len, std::string &out) {
   }
 }
 
+void TableDecoder::on_room_temp(uint8_t channel, int16_t raw) {
+  const uint32_t now = millis();
+  for (auto &b : bindings_) {
+    if (b.kind != ROOM_TEMP || b.frame != channel)
+      continue;
+    const bool changed = !b.has_last || raw != b.last;
+    if (!(changed && (!b.has_last || now - b.last_ms >= ROOM_TEMP_MIN_INTERVAL_MS)) && !due(now, b.last_ms))
+      continue;
+    b.last = raw;
+    b.has_last = true;
+    b.last_ms = now;
+    static_cast<sensor::Sensor *>(b.target)->publish_state(raw * 0.1f);
+  }
+}
+
 void TableDecoder::on_display(uint8_t channel, const uint8_t *data, size_t len) {
   const size_t half = len / 2;
   std::string line1, line2;
@@ -305,7 +320,7 @@ void TableDecoder::on_display(uint8_t channel, const uint8_t *data, size_t len) 
   const std::string text = line1 + line2;
 
   const uint32_t now = millis();
-  const int ch = channel == 0x11 ? 1 : 0;
+  const int ch = display_index(channel);
   std::string &logged = display_logged_[ch];
   std::string &pending = display_pending_[ch];
   if (text != pending) {

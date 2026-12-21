@@ -361,6 +361,17 @@ sensor:
   #   kind: expresso_ii_raw_46
   #   name: "Expresso II raw 46"
 
+  # ---------- Operating units (by display channel, the same with every controller) ----------
+  - platform: systa_reader
+    kind: display_0f_room_temp    # °C, unit without jumper
+    name: "Operating unit 0F room temperature"
+  # - platform: systa_reader
+  #   kind: display_10_room_temp    # °C, unit with jumper "Bedienteil HK 2"
+  #   name: "Operating unit 10 room temperature"
+  # - platform: systa_reader
+  #   kind: display_11_room_temp    # °C, unit with jumper "Bedienteil Service"
+  #   name: "Operating unit 11 room temperature"
+
   # ---------- Reader (counted by the ESP, not sent by the heating) ----------
   # - platform: systa_reader
   #   kind: restarts_detected       # controller restarts seen on the bus since the ESP started
@@ -376,10 +387,6 @@ text_sensor:
     mode: field
     kind: aqua_timestamp          # DD.MM hh:mm
     name: "Aqua clock"
-  - platform: systa_reader
-    mode: field
-    kind: aqua_display_text       # both display lines, at most one update per 5 min
-    name: "Aqua display"
   - platform: systa_reader
     mode: field
     kind: aqua_fw_version
@@ -422,10 +429,6 @@ text_sensor:
     name: "Comfort clock"
   - platform: systa_reader
     mode: field
-    kind: comfort_display_text  # channel 0F or 11, at most one update per 5 min
-    name: "Comfort display"
-  - platform: systa_reader
-    mode: field
     kind: comfort_boiler_error_text
     name: "Comfort boiler error"
   - platform: systa_reader
@@ -465,11 +468,21 @@ text_sensor:
     kind: compact_fw_version
     name: "Compact firmware"
     entity_category: diagnostic
-  # Compact optional:
+
+  # ---------- Operating units (by display channel, the same with every controller) ----------
+  - platform: systa_reader
+    mode: field
+    kind: display_0f_text         # both lines, at most one update per 5 min; also the Aqua's own text
+    name: "Operating unit 0F display"
   # - platform: systa_reader
   #   mode: field
-  #   kind: compact_display_text  # channel 0F, needs an operating unit, at most one update per 5 min
-  #   name: "Compact display"
+  #   kind: display_10_text         # unit with jumper "Bedienteil HK 2"
+  #   name: "Operating unit 10 display"
+  # - platform: systa_reader
+  #   mode: field
+  #   kind: display_11_text         # unit with jumper "Bedienteil Service"
+  #   name: "Operating unit 11 display"
+
   # ---------- Expresso II ----------
   - platform: systa_reader
     mode: field
@@ -523,6 +536,11 @@ binary_sensor:
   # - platform: systa_reader
   #   kind: comfort_outputs_ot
   #   name: "Comfort boiler via OpenTherm"
+
+event:
+  - platform: systa_reader
+    channel: 0f                   # 0f, 10 or 11
+    name: "Operating unit 0F keys"   # back, minus, down, up, plus, enter
 
 button:
   - platform: restart

@@ -362,6 +362,17 @@ sensor:
   #   kind: expresso_ii_raw_46
   #   name: "Expresso II Rohwert 46"
 
+  # ---------- Bedienteile (nach Displaykanal, bei jedem Regler gleich) ----------
+  - platform: systa_reader
+    kind: display_0f_room_temp    # °C, Bedienteil ohne Brücke
+    name: "Bedienteil 0F Raumtemperatur"
+  # - platform: systa_reader
+  #   kind: display_10_room_temp    # °C, Bedienteil mit Brücke "Bedienteil HK 2"
+  #   name: "Bedienteil 10 Raumtemperatur"
+  # - platform: systa_reader
+  #   kind: display_11_room_temp    # °C, Bedienteil mit Brücke "Bedienteil Service"
+  #   name: "Bedienteil 11 Raumtemperatur"
+
   # ---------- Reader (vom ESP gezählt, nicht von der Heizung gesendet) ----------
   # - platform: systa_reader
   #   kind: restarts_detected       # Regler-Neustarts am Bus seit dem Start des ESP
@@ -377,10 +388,6 @@ text_sensor:
     mode: field
     kind: aqua_timestamp          # DD.MM hh:mm
     name: "Aqua Uhrzeit"
-  - platform: systa_reader
-    mode: field
-    kind: aqua_display_text       # beide Displayzeilen, höchstens eine Aktualisierung pro 5 min
-    name: "Aqua Display"
   - platform: systa_reader
     mode: field
     kind: aqua_fw_version
@@ -423,10 +430,6 @@ text_sensor:
     name: "Comfort Uhrzeit"
   - platform: systa_reader
     mode: field
-    kind: comfort_display_text  # Kanal 0F oder 11, höchstens eine Aktualisierung pro 5 min
-    name: "Comfort Display"
-  - platform: systa_reader
-    mode: field
     kind: comfort_boiler_error_text
     name: "Comfort Kesselstörung"
   - platform: systa_reader
@@ -466,11 +469,21 @@ text_sensor:
     kind: compact_fw_version
     name: "Compact Firmware"
     entity_category: diagnostic
-  # Compact optional:
+
+  # ---------- Bedienteile (nach Displaykanal, bei jedem Regler gleich) ----------
+  - platform: systa_reader
+    mode: field
+    kind: display_0f_text         # beide Zeilen, höchstens eine Aktualisierung pro 5 min; auch der eigene Text der Aqua
+    name: "Bedienteil 0F Display"
   # - platform: systa_reader
   #   mode: field
-  #   kind: compact_display_text  # Kanal 0F, braucht ein Bedienteil, höchstens eine Aktualisierung pro 5 min
-  #   name: "Compact Display"
+  #   kind: display_10_text         # Bedienteil mit Brücke "Bedienteil HK 2"
+  #   name: "Bedienteil 10 Display"
+  # - platform: systa_reader
+  #   mode: field
+  #   kind: display_11_text         # Bedienteil mit Brücke "Bedienteil Service"
+  #   name: "Bedienteil 11 Display"
+
   # ---------- Expresso II ----------
   - platform: systa_reader
     mode: field
@@ -524,6 +537,11 @@ binary_sensor:
   # - platform: systa_reader
   #   kind: comfort_outputs_ot
   #   name: "Comfort Kessel über OpenTherm"
+
+event:
+  - platform: systa_reader
+    channel: 0f                   # 0f, 10 oder 11
+    name: "Bedienteil 0F Tasten"   # back, minus, down, up, plus, enter
 
 button:
   - platform: restart

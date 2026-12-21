@@ -385,6 +385,17 @@ sensor:
   #   kind: expresso_ii_raw_46
   #   name: "Expresso II raw 46"
 
+  # ---------- Operating units (by display channel, the same with every controller) ----------
+  - platform: systa_reader
+    kind: display_0f_room_temp    # °C, unit without jumper
+    name: "Operating unit 0F room temperature"
+  # - platform: systa_reader
+  #   kind: display_10_room_temp    # °C, unit with jumper "Bedienteil HK 2"
+  #   name: "Operating unit 10 room temperature"
+  # - platform: systa_reader
+  #   kind: display_11_room_temp    # °C, unit with jumper "Bedienteil Service"
+  #   name: "Operating unit 11 room temperature"
+
   # ---------- Reader (counted by the ESP, not sent by the heating) ----------
   # - platform: systa_reader
   #   kind: restarts_detected       # controller restarts seen on the bus since the ESP started
@@ -400,10 +411,6 @@ text_sensor:
     mode: field
     kind: aqua_timestamp          # DD.MM hh:mm
     name: "Aqua clock"
-  - platform: systa_reader
-    mode: field
-    kind: aqua_display_text       # both display lines, at most one update per 5 min
-    name: "Aqua display"
   - platform: systa_reader
     mode: field
     kind: aqua_fw_version
@@ -446,10 +453,6 @@ text_sensor:
     name: "Comfort clock"
   - platform: systa_reader
     mode: field
-    kind: comfort_display_text  # channel 0F or 11, at most one update per 5 min
-    name: "Comfort display"
-  - platform: systa_reader
-    mode: field
     kind: comfort_boiler_error_text
     name: "Comfort boiler error"
   - platform: systa_reader
@@ -489,11 +492,21 @@ text_sensor:
     kind: compact_fw_version
     name: "Compact firmware"
     entity_category: diagnostic
-  # Compact optional:
+
+  # ---------- Operating units (by display channel, the same with every controller) ----------
+  - platform: systa_reader
+    mode: field
+    kind: display_0f_text         # both lines, at most one update per 5 min; also the Aqua's own text
+    name: "Operating unit 0F display"
   # - platform: systa_reader
   #   mode: field
-  #   kind: compact_display_text  # channel 0F, needs an operating unit, at most one update per 5 min
-  #   name: "Compact display"
+  #   kind: display_10_text         # unit with jumper "Bedienteil HK 2"
+  #   name: "Operating unit 10 display"
+  # - platform: systa_reader
+  #   mode: field
+  #   kind: display_11_text         # unit with jumper "Bedienteil Service"
+  #   name: "Operating unit 11 display"
+
   # ---------- Expresso II ----------
   - platform: systa_reader
     mode: field
@@ -547,6 +560,11 @@ binary_sensor:
   # - platform: systa_reader
   #   kind: comfort_outputs_ot
   #   name: "Comfort boiler via OpenTherm"
+
+event:
+  - platform: systa_reader
+    channel: 0f                   # 0f, 10 or 11
+    name: "Operating unit 0F keys"   # back, minus, down, up, plus, enter
 
 button:
   - platform: restart
@@ -605,8 +623,8 @@ long-term use set `level: DEBUG` or lower.
 
 | Level | Output |
 |---|---|
-| `VERBOSE` | Raw frames (`Aqua Status        HEX:` (FC), `Aqua FW            HEX:` (FD 05 AA), `Aqua Reply` (FD), `Cmd to Aqua`, `Display Content` (text), `Display Glyphs` (custom LCD characters), `Display Setting`, …; device name by address, labels padded so the hex lines up). Short known frames end with their meaning in brackets, e.g. `Aqua FW            HEX: FD05AA0B020F0038 (FW 2.15.0)` or `Cmd to Aqua        HEX: 0B0909554852161111122684 (set clock 11.12.2026, 16:11)`. Also skipped bytes (`SKIP pre-sync 36   HEX: ...`) and rejected partial frames (`REJECT             HEX: ...`), aligned like the frames, and sensor fault warnings |
-| `INFO` | Decoded values per frame (Aqua, Aqua II, Comfort, Compact: every field by its protocol name, e.g. `AQUA block01: tsa=46.2 ...`, whenever a sensor of that frame is published, at least every 60 s), firmware version changes, display content changes (`Display 0F:` / `Display 11:`, two lines, once the text held 10 s) |
+| `VERBOSE` | Raw frames (`Aqua Status        HEX:` (FC), `Aqua FW            HEX:` (FD 05 AA), `Aqua Reply` (FD), `Cmd to Aqua`, `Unit 0F Text`, `Unit 0F Keys+Temp`, `Unit 0F Light`, `Unit 0F Glyphs` (custom LCD characters), `Unit 0F Setting` / `Extra` for the operating units on channels 0F, 10, 11, …; device name by address, labels padded so the hex lines up). Memory reads and writes of the Comfort and Compact (service software) list the field values, e.g. `(write memory 0x030E, 9 bytes: ww1_normal=45.0, ...)`. Short known frames end with their meaning in brackets, e.g. `Aqua FW            HEX: FD05AA0B020F0038 (FW 2.15.0)` or `Cmd to Aqua        HEX: 0B0909554852161111122684 (set clock 11.12.2026, 16:11)`. Also skipped bytes (`SKIP pre-sync 36   HEX: ...`) and rejected partial frames (`REJECT             HEX: ...`), aligned like the frames, and sensor fault warnings |
+| `INFO` | Decoded values per frame (Aqua, Aqua II, Comfort, Compact: every field by its protocol name, e.g. `AQUA block01: tsa=46.2 ...`, whenever a sensor of that frame is published, at least every 60 s), firmware version changes, display content changes (`Display 0F:` / `Display 10:` / `Display 11:`, two lines, once the text held 10 s) |
 | `ERROR` | `Checksum invalid (got .., expected ..)` if `log_invalid` is on |
 
 ## Frame validation
@@ -615,16 +633,22 @@ Every frame is logged raw first. Frames with a bad checksum are then dropped:
 they never reach a decoder, so sensors keep their last valid value and broken
 text does not end up in a display text sensor.
 
-After a controller restart the first status frame carries start-up values
-(room temperature = setpoint, setpoints 0). The reader recognizes the restart
-by the display reset `0F 02 05 FF` / `11 02 05 FF` the controller sends for
-about 5 s after power-on (seen on the Compact II), logs `Controller restart
-detected` at INFO and does not decode the first status frame per device in
-the following 30 s.
+The checksum is a single byte, so about one broken frame in 256 still passes.
+Display texts are therefore checked as well: a text with control bytes
+(`08`-`1F`, `7F`-`9F`) is dropped, and a text is only shown once it arrived
+twice in a row (the controller repeats it several times a second).
 
-An Aqua is recognized by the empty error log entry (`FD 57 11 12 47 FF ...`)
-it sends without being asked about 1 s after power-on; its first status frame
-already carries real values, so nothing is skipped.
+After a controller restart the first status frame carries start-up values
+(room temperature = setpoint, setpoints 0). The bus is silent while the
+controller is off (an Aqua does not send without its controller either), so
+the reader treats traffic after at least 5 s without a single byte as a
+restart: it logs `Controller restart detected (bus silent for N s)` at INFO and
+does not decode the first status frame per device in the following 30 s.
+
+An Aqua restart while the rest of the bus keeps running is recognized by the
+empty error log entry (`FD 57 11 12 47 FF ...`) it sends without being asked
+about 1 s after power-on; its first status frame already carries real values,
+so nothing is skipped.
 
 The optional sensor `kind: restarts_detected` counts these restarts. The value
 is not sent by the heating, the reader counts it itself: it starts at 0 when
@@ -667,6 +691,55 @@ An Aqua II also sends an Aqua-compatible status frame (`FC 1F 0B 01`) with a
 binary clock. Once a frame from the Aqua II has been seen, `aqua_timestamp`
 reads that clock as binary.
 
+## Operating units (per display channel)
+
+These kinds do not belong to a controller: they follow a display channel,
+whichever controller drives it. The display frames are the same on every controller,
+so the example uses these kinds. The device-named `aqua_display_text`,
+`compact_display_text` and `comfort_display_text` still work, but they only pick
+channel `0F` (and `11`) and show the text of whichever controller drives it. An
+Aqua without a heating controller sends its own text on `0F` even when no
+operating unit is connected. Each operating unit answers every display text
+with its key state and the room temperature it measures itself.
+
+| Channel | Operating unit | Room temperature | Display text |
+|---|---|---|---|
+| `0F` | no jumper | `display_0f_room_temp` | `display_0f_text` |
+| `11` | jumper "Bedienteil Service" | `display_11_room_temp` | `display_11_text` |
+| `10` | jumper "Bedienteil HK 2" | `display_10_room_temp` | `display_10_text` |
+
+```yaml
+sensor:
+  - platform: systa_reader
+    kind: display_0f_room_temp
+    name: "Operating unit room temperature"
+text_sensor:
+  - platform: systa_reader
+    mode: field
+    kind: display_11_text
+    name: "Display service unit"
+```
+
+The room temperature is published on change, at most every 10 seconds (it
+flickers by 0.1), and at least every 60 seconds. The unit reports 20.5 °C right
+after it starts, before its first measurement, and warms up a little while
+its backlight is on. A Compact takes `compact_ti` from the unit on `0F`; the
+unit on `11` only shows up here. A SystaComfort (2.2.1) takes `comfort_ti` from
+the unit on `0F` plus its "Raumtemperatur Abgleich" (installer menu
+"Anlagendaten HK1", code 12); it follows the unit in steps, sometimes minutes
+later. On this Comfort the unit on `10` shows no heating circuit settings. Display texts follow the same rules as
+`<device>_display_text`.
+
+Key presses on a unit are an `event` entity per channel with the event types
+`back`, `minus`, `down`, `up`, `plus` and `enter` (one event per press):
+
+```yaml
+event:
+  - platform: systa_reader
+    channel: 0f        # 0f (default), 10 or 11
+    name: "Operating unit keys"
+```
+
 ## Missing or broken temperature sensors
 
 An unconnected or broken sensor shows up as an implausible value, for example
@@ -695,9 +768,9 @@ SystaComfort and SystaComfort II. Boilers (Pelletti, Modula, gas, oil) are no
 bus devices; their values come from the Comfort. Block 01 (`FC .. 0C 01`) holds
 the measured temperatures and the clock, block 02 (`FC .. 0C 02`) setpoints,
 outputs, pumps and boiler counters. Firmware from `FD 05 AA 0C` (Comfort II: long
-form `FD 0A AA 0C`), display text from
-channel `0F` (up to FW 1.32.1) or `11` (FW 2.6.1). See the example above for the
-kinds; old names stay valid:
+form `FD 0A AA 0C`). Display texts and room temperatures of its operating
+units: see "Operating units" (`comfort_display_text` still works). See the
+example above for the kinds; old names stay valid:
 
 | Old kind | New kind |
 |---|---|
@@ -720,7 +793,7 @@ boiler via OpenTherm). `systa_device: comfort`, `palletti_ii`, `espresso` and
 
 SystaCompact and SystaCompact II (one heating circuit). Status frame `FC 20 0D 01`,
 firmware from `FD 05 AA 0D` or the long form `FD 0A AA 0D` of the Compact II,
-display text from channel `0F` (only with an operating unit). Besides the kinds
+display text and room temperature of its operating units: see "Operating units". Besides the kinds
 in the example above: `compact_operating_mode` / `compact_operating_mode_text`
 (Auto1, Auto2, Auto3, Heat, Comfort, Reduced, Summer, Off, Party, External
 reduced, Screed drying, Holiday, Manual, Test, Chimney sweep, External manual),
@@ -737,6 +810,26 @@ Old names stay valid:
 | `compact_status_code` | `compact_boiler_error` (meaning not confirmed) |
 
 `systa_device: compact` is no longer needed.
+
+## Aqua together with a Comfort or Compact
+
+When a heating controller (SystaComfort, SystaCompact) is on the same bus, it
+takes over and the Aqua only answers its queries:
+
+- The controller asks the Aqua for its status every 10 seconds, so the Aqua
+  values update every 10 seconds instead of about every 1.5 seconds.
+- The Aqua uses the controller's clock: `aqua_timestamp` shows the controller
+  time.
+- The Aqua uses the controller's hot water setpoint while the controller sends.
+  `aqua_dhw_setpoint` then shows the controller's value; the Aqua's own setting
+  stays stored and applies again after a restart without a controller.
+- The Aqua sends no display text and no firmware announcement in this mode,
+  so `aqua_fw_version` is not updated. The operating units show the
+  controller's menus; an Aqua fault appears there as "Störung Solar".
+- A starting SystaComfort restarts a running Aqua (command `0B 03 RST`) and
+  takes it over.
+- If the controller stops sending, the Aqua stays silent on the bus until it is
+  restarted.
 
 ## Aqua II additions
 

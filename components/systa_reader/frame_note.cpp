@@ -58,6 +58,46 @@ static void compact_switches(char *out, size_t n, uint8_t sw) {
            (sw & 0x40) ? " by-controller" : "");
 }
 
+static const char *comfort_region(uint16_t a) {
+  switch (a) {
+    case 0x0002: return " heating circuit 1";
+    case 0x001D: return " heating circuit 1 limits";
+    case 0x002C: return " HC1 program 1";
+    case 0x009C: return " HC1 program 2";
+    case 0x010C: return " HC1 program 3";
+    case 0x0188: return " heating circuit 2";
+    case 0x01A3: return " heating circuit 2 limits";
+    case 0x01B2: return " HC2 program 1";
+    case 0x0222: return " HC2 program 2";
+    case 0x0292: return " HC2 program 3";
+    case 0x030E: return " hot water";
+    case 0x0317: return " hot water program 1";
+    case 0x0387: return " hot water program 2";
+    case 0x03F7: return " boiler/circulation";
+    case 0x0406: return " circulation program 1";
+    case 0x0476: return " circulation program 2";
+    case 0x04E6: return " maintenance";
+    case 0x0503: return " short circuit TR";
+    case 0x0508: return " storage";
+    default: return "";
+  }
+}
+
+static void comfort_mem(char *out, size_t o, const char *verb, uint16_t a, uint8_t count, const uint8_t *data) {
+  char fields[144];
+  mem_note(0x0C, a, count, data, fields, sizeof(fields));
+  snprintf(out, o, "%smemory 0x%04X%s, %u byte%s%s", verb, a, fields[0] ? "" : comfort_region(a), count,
+           count == 1 ? "" : "s", fields);
+}
+
+static void comfort_switches(char *out, size_t n, uint8_t s1, uint8_t s2) {
+  snprintf(out, n, "0x%02X 0x%02X%s%s%s%s%s%s%s%s%s", s1, s2, (s1 & 0x01) ? " DHW1-like-HC" : "",
+           (s1 & 0x02) ? " DHW2-like-HC" : "", (s1 & 0x04) ? " circ1-like-DHW" : "",
+           (s1 & 0x08) ? " circ2-like-DHW" : "", (s1 & 0x40) ? " DHW-priority-HC1" : "",
+           (s2 & 0x01) ? " DHW-priority-HC2" : "", (s2 & 0x04) ? " optimisation-HC1" : "",
+           (s2 & 0x08) ? " optimisation-HC2" : "", (s2 & 0x20) ? " summer/winter-auto" : "");
+}
+
 // FD: firmware announcement or response
 static void note_fd(const uint8_t *f, size_t n, char *out, size_t o) {
   if (f[2] == 0xAA) {
@@ -68,6 +108,17 @@ static void note_fd(const uint8_t *f, size_t n, char *out, size_t o) {
       snprintf(out, o, "FW %u.%u.%u%s", f[6], f[7], f[8], t);
     } else if (n == 5 && f[1] == 0x02) {
       snprintf(out, o, "send slot, no version");
+    }
+    return;
+  }
+  if (f[2] == 0x0C && n >= 6) {  // Comfort
+    if (f[3] == 0x03 && n >= 9) {
+      const bool full = n >= size_t(8) + f[6];
+      comfort_mem(out, o, "", u16(f + 4), f[6], full ? f + 7 : nullptr);
+    } else if (f[3] == 0x14 && n >= 7) {
+      char sw[160];
+      comfort_switches(sw, sizeof(sw), f[4], f[5]);
+      snprintf(out, o, "switches %s", sw);
     }
     return;
   }
@@ -152,13 +203,35 @@ static void note_compact(const uint8_t *f, size_t n, char *out, size_t o) {
   }
 }
 
-// 0C: command to the Comfort (layout mostly unknown)
+// 0C: command to the Comfort (same command ids as the Compact)
 static void note_comfort(const uint8_t *f, size_t n, char *out, size_t o) {
-  // "UHR" + minutes since midnight + days since 2000 (as Compact)
-  if (n >= 11 && f[2] == 0x09 && is_marker(f + 3, "UHR")) {
-    char t[32];
-    fmt_days_minutes(t, sizeof(t), u16(f + 8), u16(f + 6));
-    snprintf(out, o, "set clock %s", t);
+  const uint8_t id = f[2];
+  const uint8_t *p = f + 3;
+  const size_t pl = n - 4;
+  switch (id) {
+    case 0x03:
+      if (pl == 3)
+        comfort_mem(out, o, "read ", u16(p), p[2], nullptr);
+      return;
+    case 0x11:
+      if (pl >= 6 && is_marker(p, "SET"))
+        comfort_mem(out, o, "write ", u16(p + 3), p[5], pl >= size_t(6) + p[5] ? p + 6 : nullptr);
+      return;
+    case 0x14: snprintf(out, o, "read switches"); return;
+    case 0x15:
+      if (pl == 5 && is_marker(p, "SET")) {
+        char sw[160];
+        comfort_switches(sw, sizeof(sw), p[3], p[4]);
+        snprintf(out, o, "write switches %s", sw);
+      }
+      return;
+    case 0x09:  // "UHR" + minutes since midnight + days since 2000 (as Compact)
+      if (pl == 7 && is_marker(p, "UHR")) {
+        char t[32];
+        fmt_days_minutes(t, sizeof(t), u16(p + 5), u16(p + 3));
+        snprintf(out, o, "set clock %s", t);
+      }
+      return;
   }
 }
 

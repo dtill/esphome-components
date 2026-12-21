@@ -79,6 +79,7 @@ struct MemField {
   uint8_t enum_id;    // index into ENUMS, NO_ENUM = none
   float scale;        // value = raw * scale
   const char *label;  // .ksy field id (PROGMEM)
+  const char *unit;   // unit (PROGMEM), nullptr = none
 };
 
 struct ClockGroup {

@@ -2,7 +2,7 @@ import esphome.codegen as cg
 import esphome.config_validation as cv
 from esphome.components import text_sensor
 from esphome.const import CONF_ID
-from .. import systa_ns, SystaReader
+from .. import systa_ns, SystaReader, DISPLAY_TEXT_KINDS
 from ..kinds import KINDS, ALIASES
 
 SystaReaderText = systa_ns.class_("SystaReaderTextSensor", text_sensor.TextSensor, cg.Component)
@@ -19,6 +19,8 @@ _FILTER_ONE = cv.one_of("all", "aqua", "aqua_ii", "modula", "espresso", "express
 FILTER = cv.Any(_FILTER_ONE, cv.All(cv.ensure_list(_FILTER_ONE), cv.Length(min=1)))
 
 FIELD_KIND = cv.one_of(
+    # display text per channel, independent of the controller
+    *DISPLAY_TEXT_KINDS,
     # table-driven kinds (generated from the .ksy) and their old names
     *[k for k, v in KINDS.items() if v["platform"] == "text_sensor"],
     *[a for a, k in ALIASES.items() if KINDS[k]["platform"] == "text_sensor"],
@@ -76,6 +78,9 @@ async def to_code(config):
     else:
         # field mode → konkrete Text-Slots
         k = config[CONF_KIND]
+        if k in DISPLAY_TEXT_KINDS:
+            cg.add(parent.add_display_text_sensor(DISPLAY_TEXT_KINDS[k], var))
+            return
         v = _table_kind(k)
         if v and "group_num" in v:
             cg.add(parent.add_group_text_sensor(v["group_num"], var))

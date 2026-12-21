@@ -1,7 +1,7 @@
 import esphome.codegen as cg
 import esphome.config_validation as cv
 from esphome.components import sensor
-from .. import systa_ns, SystaReader
+from .. import systa_ns, SystaReader, ROOM_TEMP_KINDS
 from ..kinds import KINDS, ALIASES
 
 CONF_PARENT_ID = "systa_reader_id"
@@ -13,6 +13,8 @@ RESTARTS_KIND = "restarts_detected"
 
 KIND = cv.one_of(
     RESTARTS_KIND,
+    # room temperature measured by the operating unit, per display channel
+    *ROOM_TEMP_KINDS,
     # table-driven kinds (generated from the .ksy) and their old names
     *[k for k, v in KINDS.items() if v["platform"] == "sensor"],
     *[a for a, k in ALIASES.items() if KINDS[k]["platform"] == "sensor"],
@@ -34,6 +36,13 @@ def _defaults(config):
         config.setdefault("state_class", "total_increasing")
         config.setdefault("icon", "mdi:restart")
         return config
+    if str(config.get(CONF_KIND, "")).lower() in ROOM_TEMP_KINDS:
+        config = config.copy()
+        config.setdefault("unit_of_measurement", "°C")
+        config.setdefault("accuracy_decimals", 1)
+        config.setdefault("device_class", "temperature")
+        config.setdefault("state_class", "measurement")
+        return config
     v = _table_kind(config.get(CONF_KIND, ""))
     if v and v["defaults"]:
         config = config.copy()
@@ -53,6 +62,9 @@ async def to_code(config):
     k = config[CONF_KIND]
     if k == RESTARTS_KIND:
         cg.add(parent.set_restarts_sensor(s))
+        return
+    if k in ROOM_TEMP_KINDS:
+        cg.add(parent.add_room_temp_sensor(ROOM_TEMP_KINDS[k], s))
         return
     v = _table_kind(k)
     if v:

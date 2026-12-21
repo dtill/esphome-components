@@ -2,6 +2,7 @@
 #include "esphome/core/log.h"
 #include "frame_note.h"
 #include <cmath>
+#include <cstdlib>
 
 namespace esphome {
 namespace systa_reader {
@@ -23,6 +24,8 @@ void SystaReader::loop() {
     }
   }
 
+  check_bus_silence_();
+
   uint8_t frames_done = 0;
   // read/parse while data available AND we haven't exceeded our per-loop budget
   while ((this->available() || (need_total_ && cur_.size() >= need_total_)) &&
@@ -34,7 +37,7 @@ void SystaReader::loop() {
       while (this->available()) {
         if (!this->read_byte(&b))
           break;
-        if (b == 0xFC || b == 0xFD || b == 0x0F || b == 0x11 || b == 0x0A ||
+        if (b == 0xFC || b == 0xFD || b == 0x0F || b == 0x10 || b == 0x11 || b == 0x0A ||
             b == 0x0B || b == 0x0C || b == 0x0D) {
           flush_skipped_("pre-sync");
           cur_.clear();
@@ -113,15 +116,12 @@ void SystaReader::loop() {
         // payload for device decoders
         std::vector<uint8_t> payload(cur_.begin() + 4, cur_.end() - 1);
         route_fc_frame_to_device_(cur_, payload, hex);
-      } else if (cur_[0] == 0x0F && cur_.size() >= 5) { // display
-        // cur_.size() == 4 (0F 01 xx chk): payload range would be negative
+      } else if (cur_[0] >= 0x0F && cur_[0] <= 0x11 && cur_.size() == 37) {
+        // display text: <ch> 22 04 00 <32 chars> <chk>, channel 0F, 10 or 11
         std::vector<uint8_t> payload(cur_.begin() + 4, cur_.end() - 1);
         route_display_frame_to_device_(cur_, payload, hex);
-      } else if (cur_[0] == 0x11 && cur_.size() == 37 && cur_[1] == 0x22 &&
-                 cur_[2] == 0x04 && cur_[3] == 0x00) {
-        // SystaComfort display: 11 22 04 00 <32 chars> <chk>
-        std::vector<uint8_t> payload(cur_.begin() + 4, cur_.end() - 1);
-        route_display_frame_to_device_(cur_, payload, hex);
+      } else if (cur_[0] >= 0x0F && cur_[0] <= 0x11 && cur_.size() == 7) {
+        route_display_aux_(cur_);
       } else if (cur_[0] == 0xFD && cur_[2] == 0xAA &&
                  ((cur_.size() == 8 && cur_[1] == 0x05) || (cur_.size() == 13 && cur_[1] == 0x0A))) {
         route_version_frame_(cur_);
@@ -163,25 +163,66 @@ void SystaReader::route_version_frame_(const std::vector<uint8_t> &frame) {
 void SystaReader::route_display_frame_to_device_(
     const std::vector<uint8_t> &frame, const std::vector<uint8_t> &payload,
     const std::string & /*hex*/) {
-  if (frame.size() < 4 || (frame[0] != 0x0F && frame[0] != 0x11) ||
+  if (frame.size() < 4 || frame[0] < 0x0F || frame[0] > 0x11 ||
       frame[1] != 0x22 || frame[2] != 0x04 || frame[3] != 0x00)
     return;
-  table_.on_display(frame[0], payload.data(), payload.size());
+  // A broken frame passes the 8-bit checksum about once in 256. Real texts
+  // never hold control bytes 08-1F or 7F-9F (00-07 are the custom LCD glyphs,
+  // e.g. Polish letters), and the controller repeats every text several times
+  // a second: a text only counts once it arrived twice in a row.
+  for (uint8_t b : payload) {
+    if ((b >= 0x08 && b < 0x20) || (b >= 0x7F && b < 0xA0)) {
+      ESP_LOGV(TAG, "Display %02X text dropped (implausible byte %02X)", frame[0], b);
+      return;
+    }
+  }
+  std::vector<uint8_t> &last = display_last_[TableDecoder::display_index(frame[0])];
+  const bool repeated = (last == payload);
+  last = payload;
+  if (repeated)
+    table_.on_display(frame[0], payload.data(), payload.size());
+}
+
+void SystaReader::route_display_aux_(const std::vector<uint8_t> &frame) {
+  if (frame.size() != 7 || frame[1] != 0x04 || frame[2] != 0x01)
+    return;
+  // same as display text: a value only counts once it arrived twice in a
+  // row (the unit answers every text, several times a second)
+  const int ch = TableDecoder::display_index(frame[0]);
+  const int16_t raw = (int16_t) ((frame[4] << 8) | frame[5]);
+  // keys: a press lasts only 1-3 answers, so one frame counts. Against random
+  // checksum hits only the six key bits are accepted, and only while the room
+  // temperature is within 2.0 K of the last one.
+  const uint8_t keys = frame[3];
+  const bool plausible = (keys & 0xC0) == 0 && room_seen_[ch] && abs(raw - room_last_[ch]) <= 20;
+  if (plausible) {
+    const uint8_t pressed = keys & ~keys_last_[ch];
+    keys_last_[ch] = keys;
+    static const char *const NAMES[6] = {"back", "minus", "down", "up", "plus", "enter"};
+    for (uint8_t bit = 0; bit < 6; bit++) {
+      if (!(pressed & (1 << bit)))
+        continue;
+      ESP_LOGD(TAG, "Display %02X key %s", frame[0], NAMES[bit]);
+#ifdef USE_EVENT
+      for (auto &k : key_events_)
+        if (k.channel == frame[0])
+          k.event->trigger(NAMES[bit]);
+#endif
+    }
+  }
+  const bool repeated = room_seen_[ch] && room_last_[ch] == raw;
+  room_last_[ch] = raw;
+  room_seen_[ch] = true;
+  if (repeated)
+    table_.on_room_temp(frame[0], raw);
 }
 
 void SystaReader::log_frame_hex_(const std::vector<uint8_t> &frame,
                                  const std::string &hex) {
   if (frame.size() < 4)
     return;
-  const bool is_std_display = (frame[0] == 0x0F && frame.size() == 37 &&
-                               frame[1] == 0x22 && frame[2] == 0x04 &&
-                               frame[3] == 0x00);
-  const bool is_short_display =
-      (frame[0] == 0x0F && !is_std_display && frame.size() < 8);
-  const bool is_comfort_display = (frame[0] == 0x11 && frame.size() == 37 &&
-                                   frame[1] == 0x22 && frame[2] == 0x04 &&
-                                   frame[3] == 0x00);
   const char *label = "?";
+  char unit[20];
   // device frames: "<device> <what>", device by address (FC/FD source,
   // FD 05 AA <addr> version announce, command destination)
   const char *what = nullptr;
@@ -198,13 +239,6 @@ void SystaReader::log_frame_hex_(const std::vector<uint8_t> &frame,
         addr = frame[2];
       }
       break;
-    case 0x0F:
-      // kind 81: custom LCD characters (5 x 8 pixel bitmaps)
-      label = is_std_display     ? "Display Content"
-              : is_short_display ? "Display Setting"
-              : frame[2] == 0x81 ? "Display Glyphs"
-                                 : "Display Extra";
-      break;
     case 0x0A:
     case 0x0B:
     case 0x0C:
@@ -214,12 +248,26 @@ void SystaReader::log_frame_hex_(const std::vector<uint8_t> &frame,
       cmd = true;
       addr = frame[0];
       break;
+    case 0x0F:
     case 0x10:
-      label = "Display Setting";
+    case 0x11: {
+      // operating unit by display channel (address), the same frames on every
+      // controller: "Unit <ch> <kind>"
+      const char *kind;
+      if (frame[1] == 0x22 && frame[2] == 0x04 && frame[3] == 0x00)
+        kind = "Text";
+      else if (frame[2] == 0x01 && frame[1] == 0x04)
+        kind = "Keys+Temp";
+      else if (frame[2] == 0x05 && frame[1] == 0x02)
+        kind = "Light";
+      else if (frame[2] == 0x81)
+        kind = "Glyphs";  // custom LCD characters (5 x 8 pixel bitmaps)
+      else
+        kind = frame.size() < 8 ? "Setting" : "Extra";
+      snprintf(unit, sizeof(unit), "Unit %02X %s", frame[0], kind);
+      label = unit;
       break;
-    case 0x11:
-      label = is_comfort_display ? "Comfort Display" : "Comfort Extra";
-      break;
+    }
   }
   char full[24];
   if (addr >= 0) {
@@ -259,6 +307,23 @@ void SystaReader::count_restart_(const char *how) {
     restarts_sensor_->publish_state(restarts_);
 }
 
+void SystaReader::check_bus_silence_() {
+  const uint32_t now = millis();
+  const bool loop_ok = last_loop_ms_ != 0 && now - last_loop_ms_ < 1000;
+  last_loop_ms_ = now;
+  if (!this->available())
+    return;
+  if (last_rx_ms_ != 0 && loop_ok && now - last_rx_ms_ >= kBusSilenceMs) {
+    char how[40];
+    snprintf(how, sizeof(how), "bus silent for %u s", (unsigned) ((now - last_rx_ms_) / 1000));
+    count_restart_(how);
+    restart_seen_.clear();
+    restart_active_ = true;
+    restart_ms_ = now;
+  }
+  last_rx_ms_ = now;
+}
+
 bool SystaReader::restart_filter_(const std::vector<uint8_t> &frame) {
   const uint32_t now = millis();
   // Aqua start: about 1 s after power-on it sends an empty error log entry
@@ -277,20 +342,10 @@ bool SystaReader::restart_filter_(const std::vector<uint8_t> &frame) {
     bool empty = true;
     for (size_t i = 5; i + 1 < frame.size() && empty; i++)
       empty = frame[i] == 0xFF;
-    if (empty && !(errlog_read_seen_ && now - errlog_read_ms_ < 1000))
+    // after a silent bus the restart is already counted (Aqua alone on the bus)
+    const bool after_silence = restart_active_ && now - restart_ms_ < 5000;
+    if (empty && !after_silence && !(errlog_read_seen_ && now - errlog_read_ms_ < 1000))
       count_restart_("Aqua, empty error log announce");
-    return false;
-  }
-  if (frame.size() == 5 && (frame[0] >= 0x0F && frame[0] <= 0x11) && frame[1] == 0x02 && frame[2] == 0x05 &&
-      frame[3] == 0xFF) {
-    if (!restart_active_) {
-      char how[32];
-      snprintf(how, sizeof(how), "display reset %02X 02 05 FF", frame[0]);
-      count_restart_(how);
-      restart_seen_.clear();
-    }
-    restart_active_ = true;
-    restart_ms_ = now;
     return false;
   }
   if (!restart_active_ || frame[0] != 0xFC || frame.size() < 4)
@@ -481,6 +536,18 @@ SystaReader::expect_total_if_known_(const std::vector<uint8_t> &v) const {
       return SIZE_MAX;
     static constexpr size_t kCmdMaxLen = 0x80;
     if (len < 1 || len > kCmdMaxLen)
+      return SIZE_MAX;
+    return size_t(2) + len + 1;
+  }
+
+  if (v[0] == 0x10) {
+    // display channel 10 (unit with jumper "HK 2", Comfort 2.2.1): 10 is a common
+    // data byte, so only the known display frames are accepted
+    // (22 text, 04 operating unit answer, 02 backlight)
+    if (v.size() < 2)
+      return 0;
+    const uint8_t len = v[1];
+    if (len != 0x22 && len != 0x04 && len != 0x02)
       return SIZE_MAX;
     return size_t(2) + len + 1;
   }

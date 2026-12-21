@@ -12,6 +12,12 @@ MULTI_CONF = True  # allow multiple systa_reader blocks, but we'll enforce 1 per
 systa_ns = cg.esphome_ns.namespace("systa_reader")
 SystaReader = systa_ns.class_("SystaReader", uart.UARTDevice, cg.Component)
 
+# Per display channel, independent of the controller: 0F = operating unit
+# without jumper, 11 = service jumper, 10 = jumper "Bedienteil HK 2".
+DISPLAY_CHANNELS = {"0f": 0x0F, "10": 0x10, "11": 0x11}
+DISPLAY_TEXT_KINDS = {f"display_{c}_text": ch for c, ch in DISPLAY_CHANNELS.items()}
+ROOM_TEMP_KINDS = {f"display_{c}_room_temp": ch for c, ch in DISPLAY_CHANNELS.items()}
+
 # ----- devices (list)
 SYSTA_DEVICE = cv.one_of("aqua", "aqua_ii", "modula", "espresso", "expresso_ii", "solar", "palletti_ii", "compact", "comfort", lower=True)
 
