@@ -234,6 +234,8 @@ void SystaReader::route_display_aux_(const std::vector<uint8_t> &frame) {
       for (auto &k : key_texts_) {
         if (k.channel != frame[0])
           continue;
+        if (k.clear_ms != 0)
+          k.sensor->publish_state("");  // previous key still shown: empty first, so a repeat is a change
         k.sensor->publish_state(text);
         k.clear_ms = now | 1;  // never 0 while a key is shown
       }
