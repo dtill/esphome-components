@@ -55,6 +55,9 @@ public:
   void add_version_text_sensor(uint8_t address, text_sensor::TextSensor *s) { table_.add_version_sensor(address, s); }
   void add_display_text_sensor(uint8_t channel, text_sensor::TextSensor *s) { table_.add_display_sensor(channel, s); }
   void add_room_temp_sensor(uint8_t channel, sensor::Sensor *s) { table_.add_room_temp_sensor(channel, s); }
+  // last key pressed on the operating unit of that display channel as text ("enter", "back+minus"),
+  // empty again after KEY_TEXT_CLEAR_MS, so the same key twice also arrives twice
+  void add_key_text_sensor(uint8_t channel, text_sensor::TextSensor *s) { key_texts_.push_back({channel, s, 0}); }
 #ifdef USE_EVENT
   // key presses on the operating unit of that display channel
   void add_key_event(uint8_t channel, event::Event *e) { key_events_.push_back({channel, e}); }
@@ -151,6 +154,14 @@ private:
   int16_t room_last_[3]{0, 0, 0};          // last room temperature per channel
   bool room_seen_[3]{false, false, false};
   uint8_t keys_last_[3]{0, 0, 0};          // last key bits per channel
+  struct KeyText {
+    uint8_t channel;
+    text_sensor::TextSensor *sensor;
+    uint32_t clear_ms;  // millis() of the last key, 0 = already empty
+  };
+  std::vector<KeyText> key_texts_;
+  static constexpr uint32_t KEY_TEXT_CLEAR_MS = 500;
+  void clear_key_texts_();
 #ifdef USE_EVENT
   struct KeyEvent {
     uint8_t channel;

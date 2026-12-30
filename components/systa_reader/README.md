@@ -506,6 +506,18 @@ text_sensor:
   #   mode: field
   #   kind: display_11_text         # unit with jumper "Bedienteil Service"
   #   name: "Operating unit 11 display"
+  - platform: systa_reader
+    mode: field
+    kind: display_0f_key          # last key as text (back, minus, down, up, plus, enter), empty after 0.5 s; for ioBroker, MQTT etc. without event support
+    name: "Operating unit 0F key"
+  # - platform: systa_reader
+  #   mode: field
+  #   kind: display_10_key
+  #   name: "Operating unit 10 key"
+  # - platform: systa_reader
+  #   mode: field
+  #   kind: display_11_key
+  #   name: "Operating unit 11 key"
 
   # ---------- Expresso II ----------
   - platform: systa_reader
@@ -703,11 +715,11 @@ Aqua without a heating controller sends its own text on `0F` even when no
 operating unit is connected. Each operating unit answers every display text
 with its key state and the room temperature it measures itself.
 
-| Channel | Operating unit | Room temperature | Display text |
-|---|---|---|---|
-| `0F` | no jumper | `display_0f_room_temp` | `display_0f_text` |
-| `11` | jumper "Bedienteil Service" | `display_11_room_temp` | `display_11_text` |
-| `10` | jumper "Bedienteil HK 2" | `display_10_room_temp` | `display_10_text` |
+| Channel | Operating unit | Room temperature | Display text | Last key |
+|---|---|---|---|---|
+| `0F` | no jumper | `display_0f_room_temp` | `display_0f_text` | `display_0f_key` |
+| `11` | jumper "Bedienteil Service" | `display_11_room_temp` | `display_11_text` | `display_11_key` |
+| `10` | jumper "Bedienteil HK 2" | `display_10_room_temp` | `display_10_text` | `display_10_key` |
 
 ```yaml
 sensor:
@@ -739,6 +751,20 @@ event:
   - platform: systa_reader
     channel: 0f        # 0f (default), 10 or 11
     name: "Operating unit keys"
+```
+
+Not every API client handles `event` entities (the ioBroker ESPHome adapter
+drops them, for example). For those, the text sensor `display_<ch>_key` shows
+the last key as text (`back`, `minus`, `down`, `up`, `plus`, `enter`, two keys
+in one answer as `back+minus`) and goes back to empty 0.5 s later, so the same
+key pressed twice also arrives twice:
+
+```yaml
+text_sensor:
+  - platform: systa_reader
+    mode: field
+    kind: display_0f_key
+    name: "Operating unit 0F key"
 ```
 
 ## Missing or broken temperature sensors

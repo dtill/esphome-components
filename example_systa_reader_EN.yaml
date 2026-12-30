@@ -482,6 +482,18 @@ text_sensor:
   #   mode: field
   #   kind: display_11_text         # unit with jumper "Bedienteil Service"
   #   name: "Operating unit 11 display"
+  - platform: systa_reader
+    mode: field
+    kind: display_0f_key          # last key as text (back, minus, down, up, plus, enter), empty after 0.5 s; for ioBroker, MQTT etc. without event support
+    name: "Operating unit 0F key"
+  # - platform: systa_reader
+  #   mode: field
+  #   kind: display_10_key
+  #   name: "Operating unit 10 key"
+  # - platform: systa_reader
+  #   mode: field
+  #   kind: display_11_key
+  #   name: "Operating unit 11 key"
 
   # ---------- Expresso II ----------
   - platform: systa_reader

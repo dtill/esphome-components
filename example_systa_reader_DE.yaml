@@ -483,6 +483,18 @@ text_sensor:
   #   mode: field
   #   kind: display_11_text         # Bedienteil mit Brücke "Bedienteil Service"
   #   name: "Bedienteil 11 Display"
+  - platform: systa_reader
+    mode: field
+    kind: display_0f_key          # letzte Taste als Text (back, minus, down, up, plus, enter), nach 0,5 s leer; für ioBroker, MQTT usw. ohne Event-Unterstützung
+    name: "Bedienteil 0F Taste"
+  # - platform: systa_reader
+  #   mode: field
+  #   kind: display_10_key
+  #   name: "Bedienteil 10 Taste"
+  # - platform: systa_reader
+  #   mode: field
+  #   kind: display_11_key
+  #   name: "Bedienteil 11 Taste"
 
   # ---------- Expresso II ----------
   - platform: systa_reader

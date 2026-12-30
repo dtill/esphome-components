@@ -17,6 +17,8 @@ SystaReader = systa_ns.class_("SystaReader", uart.UARTDevice, cg.Component)
 DISPLAY_CHANNELS = {"0f": 0x0F, "10": 0x10, "11": 0x11}
 DISPLAY_TEXT_KINDS = {f"display_{c}_text": ch for c, ch in DISPLAY_CHANNELS.items()}
 ROOM_TEMP_KINDS = {f"display_{c}_room_temp": ch for c, ch in DISPLAY_CHANNELS.items()}
+# last key pressed on that unit as text, empty again after 0.5 s (for API clients without event support)
+KEY_TEXT_KINDS = {f"display_{c}_key": ch for c, ch in DISPLAY_CHANNELS.items()}
 
 # ----- devices (list)
 SYSTA_DEVICE = cv.one_of("aqua", "aqua_ii", "modula", "espresso", "expresso_ii", "solar", "palletti_ii", "compact", "comfort", lower=True)

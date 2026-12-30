@@ -12,6 +12,8 @@ static const char *const TAG = "systa_reader";
 void SystaReader::setup() {
   if (restarts_sensor_ != nullptr)
     restarts_sensor_->publish_state(0);
+  for (auto &k : key_texts_)
+    k.sensor->publish_state("");  // no key yet
 }
 
 void SystaReader::loop() {
@@ -25,6 +27,7 @@ void SystaReader::loop() {
   }
 
   check_bus_silence_();
+  clear_key_texts_();
 
   uint8_t frames_done = 0;
   // read/parse while data available AND we haven't exceeded our per-loop budget
@@ -183,6 +186,19 @@ void SystaReader::route_display_frame_to_device_(
     table_.on_display(frame[0], payload.data(), payload.size());
 }
 
+// Key text sensors go back to "" KEY_TEXT_CLEAR_MS after the last key.
+void SystaReader::clear_key_texts_() {
+  if (key_texts_.empty())
+    return;
+  const uint32_t now = millis();
+  for (auto &k : key_texts_) {
+    if (k.clear_ms != 0 && now - k.clear_ms >= KEY_TEXT_CLEAR_MS) {
+      k.clear_ms = 0;
+      k.sensor->publish_state("");
+    }
+  }
+}
+
 void SystaReader::route_display_aux_(const std::vector<uint8_t> &frame) {
   if (frame.size() != 7 || frame[1] != 0x04 || frame[2] != 0x01)
     return;
@@ -199,6 +215,7 @@ void SystaReader::route_display_aux_(const std::vector<uint8_t> &frame) {
     const uint8_t pressed = keys & ~keys_last_[ch];
     keys_last_[ch] = keys;
     static const char *const NAMES[6] = {"back", "minus", "down", "up", "plus", "enter"};
+    std::string text;  // all keys of this frame, "back+minus"
     for (uint8_t bit = 0; bit < 6; bit++) {
       if (!(pressed & (1 << bit)))
         continue;
@@ -208,6 +225,18 @@ void SystaReader::route_display_aux_(const std::vector<uint8_t> &frame) {
         if (k.channel == frame[0])
           k.event->trigger(NAMES[bit]);
 #endif
+      if (!text.empty())
+        text += '+';
+      text += NAMES[bit];
+    }
+    if (!text.empty()) {
+      const uint32_t now = millis();
+      for (auto &k : key_texts_) {
+        if (k.channel != frame[0])
+          continue;
+        k.sensor->publish_state(text);
+        k.clear_ms = now | 1;  // never 0 while a key is shown
+      }
     }
   }
   const bool repeated = room_seen_[ch] && room_last_[ch] == raw;
